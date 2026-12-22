@@ -13,6 +13,9 @@ Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora sta
    In alternativa copia l'APK su una chiavetta e aprilo con un file manager della TV.
 3. Apri Lumen dalle app della TV e provala prima di renderla la Home.
 
+Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata via adb, apri
+`chrome://inspect` in Chrome sul computer per vedere la pagina e la console.
+
 ## Primo avvio
 - Icona ingranaggio nella barra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
