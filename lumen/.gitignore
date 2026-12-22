@@ -1,0 +1,8 @@
+out/
+*.apk
+!Lumen.apk
+*.keystore
+*.jks
+*.zip
+assets/index.html
+assets/app.js

@@ -1,0 +1,135 @@
+package it.lumen.tv;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashMap;
+import java.util.Map;
+
+/** La home: una WebView a schermo intero con l'interfaccia, più un ponte verso Android. */
+public class MainActivity extends Activity {
+    private static final String HOST = "lumen.local";
+    private WebView web;
+    private Bridge bridge;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setTextZoom(100);
+        bridge = new Bridge(this);
+        web.addJavascriptInterface(bridge, "Native");
+        web.setWebViewClient(new Client());
+        setContentView(web);
+        web.loadUrl("https://" + HOST + "/index.html");
+        web.requestFocus();
+    }
+
+    /** La pagina e i file locali arrivano dall'APK; /fd/ inoltra a football-data.org (che dal browser non risponde). */
+    private class Client extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView v, String url) {
+            return !url.startsWith("https://" + HOST + "/");      // nessuna altra pagina nella home
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            if (!HOST.equals(r.getUrl().getHost())) return null;
+            String path = r.getUrl().getPath();
+            if (path.startsWith("/fd/matches")) return football(r);
+            String name = path.substring(1);
+            String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "application/javascript"
+                    : name.endsWith(".png") ? "image/png" : "image/jpeg";
+            try {
+                return new WebResourceResponse(type, "utf-8", getAssets().open(name));
+            } catch (IOException e) {
+                return reply(404, new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        private WebResourceResponse football(WebResourceRequest r) {
+            try {
+                String query = r.getUrl().getEncodedQuery();
+                HttpURLConnection c = (HttpURLConnection) new URL("https://api.football-data.org/v4/matches?" + query).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                for (Map.Entry<String, String> h : r.getRequestHeaders().entrySet())
+                    if (h.getKey().equalsIgnoreCase("X-Auth-Token")) c.setRequestProperty("X-Auth-Token", h.getValue());
+                int code = c.getResponseCode();
+                InputStream body = code < 400 ? c.getInputStream() : c.getErrorStream();
+                return reply(code, body != null ? body : new ByteArrayInputStream(new byte[0]));
+            } catch (IOException e) {
+                return reply(502, new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        private WebResourceResponse reply(int code, InputStream body) {
+            return new WebResourceResponse("application/json", "utf-8", code, code < 400 ? "OK" : "Error",
+                    new HashMap<String, String>(), body);
+        }
+    }
+
+    void js(final String code) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { web.evaluateJavascript(code, null); }
+        });
+    }
+
+    void keyboard() {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                InputMethodManager m = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                m.showSoftInput(web, 0);
+            }
+        });
+    }
+
+    @Override
+    public void onBackPressed() {      // è la home: Indietro chiude un pannello, non l'app
+        js("window.tvBack && tvBack()");
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {      // tasto Home mentre siamo già sulla home
+        super.onNewIntent(i);
+        if (Intent.ACTION_MAIN.equals(i.getAction())) js("window.goHome && goHome()");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.getRootView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        web.onResume();
+        js("window.resumed && resumed()");
+    }
+
+    @Override
+    protected void onPause() {
+        bridge.stopPairing();
+        web.onPause();
+        super.onPause();
+    }
+}

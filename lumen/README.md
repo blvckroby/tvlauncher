@@ -1,0 +1,56 @@
+# Lumen TV, installazione
+
+Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora stata provata su una TV vera.
+
+## Installare
+1. Sulla TV: Impostazioni > Sistema > Informazioni, premi 7 volte su "Build". Poi in Opzioni sviluppatore attiva Debug USB (o Debug di rete).
+2. Dal computer, con adb (Android platform-tools), TV e computer sulla stessa rete:
+
+       adb connect IP-DELLA-TV:5555
+       adb install -r Lumen.apk
+
+   Accetta la richiesta che compare sulla TV.
+   In alternativa copia l'APK su una chiavetta e aprilo con un file manager della TV.
+3. Apri Lumen dalle app della TV e provala prima di renderla la Home.
+
+## Primo avvio
+- Icona ingranaggio nella barra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
+  La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
+- TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Lo sport e il meteo funzionano senza chiavi
+  (senza football-data lo sport mostra poche partite). Non serve più avvia.py.
+- "Ordina per uso": concedi l'accesso ai dati di utilizzo. Se il menu non si apre:
+
+       adb shell appops set it.lumen.tv GET_USAGE_STATS allow
+
+## Usarla come Home
+Prova "Imposta come Home" nelle impostazioni di Lumen. Se la TV non lo permette:
+
+    adb shell cmd package set-home-activity it.lumen.tv/.MainActivity
+
+Alcuni Google TV ignorano il comando. Si può disattivare il launcher di serie, ma è più rischioso
+(tieni adb collegato e prova prima che Lumen si apra):
+
+    adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx
+    adb shell pm enable com.google.android.apps.tv.launcherx      # per tornare indietro
+
+Per rimuovere Lumen: adb uninstall it.lumen.tv (riattiva prima il launcher di serie, se l'avevi spento).
+
+## I tuoi sfondi
+Metti le immagini (1920x1080, jpg/png/webp) in assets/sfondi con questi nomi:
+
+    serie-a  premier-league  la-liga  bundesliga  ligue-1  formula-1  motogp
+
+Esempio: assets/sfondi/serie-a.jpg. Poi ricompila su Ubuntu o WSL:
+
+    sudo apt install default-jdk python3 aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+    VERSION_CODE=2 ./build.sh
+
+La chiave di firma (lumen.keystore) non è nel repository: tienila al sicuro e copiala accanto a build.sh
+prima di compilare. Senza, lo script ne crea una nuova e per aggiornare l'app sulla TV devi prima disinstallarla.
+
+## Scaricarla dalla TV
+Installa Downloader (di AFTVnews), consentigli di installare app sconosciute e apri:
+
+    https://github.com/blvckroby/tvlauncher/raw/lumen/lumen/Lumen.apk
+
+Font: Inter, licenza SIL Open Font License 1.1.
