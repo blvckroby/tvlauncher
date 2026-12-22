@@ -9,18 +9,68 @@ const GRID = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" wid
 const icon = a => `<img src="${esc(a.icon)}" alt="">`;
 function renderDock(){
   ALL = JSON.parse(Native.apps());
-  const dockApps = ALL.slice(0,8);
+  // finché non si tocca la barra: le 8 più usate; poi la scelta salvata
+  const dockApps = cfg.dock ? cfg.dock.map(p=>ALL.find(a=>a.pkg===p)).filter(Boolean) : ALL.slice(0,8);
   APPS.splice(0, APPS.length, ...dockApps.map(a=>[a.label,'','transparent','#fff',a]),
     ['Tutte le app','','#3a3a3e','#fff'], ['Impostazioni','','#55555c','#fff']);
   $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):a[0]==='Impostazioni'?GEAR:GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
-tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><h3>Tutte le app</h3><div class="grid" id="grid"></div></div>');
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><h3>Tutte le app</h3><p class="tip">Tieni premuto OK su un’app per aggiungerla o toglierla dalla barra</p><div class="grid" id="grid"></div></div>');
 let appSel = 0;
 function appFocus(i){ const c=[...$('#grid').children]; appSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===appSel)); c[appSel]?.scrollIntoView({block:'nearest'}); }
-function openApps(){ $('#grid').innerHTML=ALL.map((a,i)=>`<button class="tile" data-i="${i}">${icon(a)}<span>${esc(a.label)}</span></button>`).join(''); openPanel('apps'); appFocus(0); }
+function openApps(){ $('#grid').innerHTML=ALL.map((a,i)=>`<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">${icon(a)}<span>${esc(a.label)}</span></button>`).join(''); openPanel('apps'); appFocus(0); }
 function run(a){ if(!Native.launch(a.pkg)) toast('Non riesco ad aprire '+a.label); }
 $('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b){ e.stopPropagation(); closePanel(); run(ALL[b.dataset.i]); } });
 const openByName = n => { if(!Native.openByName(n)) toast(n+' non è installata su questa TV'); };
+
+/* ---------- barra: scelta e ordine (tieni premuto OK) ---------- */
+const MAX = 10;
+const dockPkgs = () => APPS.filter(a=>a[4]).map(a=>a[4].pkg);
+function keep(list){ cfg.dock=list; save(); renderDock(); }
+function toggle(i){
+  const p=ALL[i].pkg, list=dockPkgs(), had=list.includes(p);
+  if(!had && list.length>=MAX) return toast(`La barra è piena: massimo ${MAX} app`);
+  keep(had ? list.filter(x=>x!==p) : [...list,p]);
+  $('#grid').children[i].classList.toggle('on',!had);
+  toast(ALL[i].label+(had?' tolta dalla barra':' aggiunta alla barra'));
+}
+tv.insertAdjacentHTML('beforeend','<p id="moveTip">◀ ▶ sposta · OK conferma · ▼ togli dalla barra · Indietro annulla</p>');
+let moving=null, held=false, timer=null;      // moving: ordine di partenza, per annullare
+function startMove(){ moving=dockPkgs(); focused.classList.add('moving'); $('#moveTip').classList.add('on'); }
+function endMove(list){ const at=idx[3]; moving=null; $('#moveTip').classList.remove('on'); keep(list); focus(3,at); }
+function moveKey(k){
+  const i=idx[3], n=APPS.filter(a=>a[4]).length;
+  if(k==='ArrowLeft'||k==='ArrowRight'){
+    const t=i+(k==='ArrowRight'?1:-1); if(t<0||t>=n) return;
+    const dock=$('#dock'), el=dock.children[i];
+    dock.insertBefore(el, dock.children[t>i?t+1:t]);
+    APPS.splice(t,0,APPS.splice(i,1)[0]);
+    [...dock.children].forEach((b,x)=>b.dataset.i=x);
+    focus(3,t);
+  } else if(k==='Enter'||k===' ') endMove(dockPkgs());
+  else if(k==='Escape'||k==='Backspace') endMove(moving);
+  else if(k==='ArrowDown') endMove(dockPkgs().filter((_,x)=>x!==i));
+}
+const holdable = () => panel==='apps' || (!panel && !sheetOpen && zone===3 && !!APPS[idx[3]]?.[4]);
+addEventListener('keydown', e=>{
+  const ok = e.key==='Enter'||e.key===' ';
+  if(!moving && !(ok && (held || holdable()))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(ok){
+    if(held || e.repeat) return;      // il tasto è ancora giù
+    held=true;
+    if(moving) return moveKey(e.key);
+    timer=setTimeout(()=>{ timer=null; panel==='apps' ? toggle(appSel) : startMove(); }, 600);
+  } else moveKey(e.key);
+}, true);
+addEventListener('keyup', e=>{
+  if(e.key!=='Enter' && e.key!==' ') return;
+  held=false;
+  if(!timer) return;
+  clearTimeout(timer); timer=null;      // pressione breve: apre l'app
+  if(panel==='apps'){ const a=ALL[appSel]; closePanel(); run(a); } else activate(focused);
+}, true);
+function dropHold(){ clearTimeout(timer); timer=null; held=false; if(moving) endMove(moving); }
 
 /* ---------- sorgenti ---------- */
 openSources = function(){
@@ -112,9 +162,9 @@ stadium = function(e){
 /* ---------- vita dell'app ---------- */
 let loadedAt = Date.now();
 window.tvBack = () => dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-window.goHome = () => { if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
+window.goHome = () => { dropHold(); if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
 function refresh(){ if(Date.now()-loadedAt > 30*6e4){ loadedAt=Date.now(); loadReal(); weather(); } }
-window.resumed = () => { const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at); refresh(); };
+window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at); refresh(); };
 setInterval(refresh, 6e4);
 
 renderDock(); weather();

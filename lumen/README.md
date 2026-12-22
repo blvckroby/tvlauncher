@@ -25,6 +25,12 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 
        adb shell appops set it.lumen.tv GET_USAGE_STATS allow
 
+## La barra delle app
+- Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
+- In "Tutte le app" tieni premuto OK per aggiungerla o toglierla. Massimo 10.
+
+L'icona in alto a destra è il profilo: scrivi il tuo nome e compare l'iniziale.
+
 ## Usarla come Home
 Prova "Imposta come Home" nelle impostazioni di Lumen. Se la TV non lo permette:
 

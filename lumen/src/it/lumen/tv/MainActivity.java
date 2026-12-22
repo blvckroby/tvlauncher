@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
             if (path.startsWith("/fd/matches")) return football(r);
             String name = path.substring(1);
             String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "application/javascript"
-                    : name.endsWith(".png") ? "image/png" : "image/jpeg";
+                    : name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
             try {
                 return new WebResourceResponse(type, "utf-8", getAssets().open(name));
             } catch (IOException e) {
