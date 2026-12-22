@@ -85,6 +85,7 @@ pickInput = function(i){ const x=INPUTS[i]; closePanel(); if(!Native.openInput(x
 /* ---------- aperture ---------- */
 const baseActivate = activate;
 activate = function(el){
+  if(el.id==='me'){ if(!Native.openSettings('system')) toast('Menu non disponibile'); return; }
   if(el.classList.contains('app')){
     const a=APPS[el.dataset.i];
     if(a[4]) return run(a[4]);

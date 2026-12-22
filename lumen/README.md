@@ -29,7 +29,9 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 - Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
 - In "Tutte le app" tieni premuto OK per aggiungerla o toglierla. Massimo 10.
 
-L'icona in alto a destra è il profilo: scrivi il tuo nome e compare l'iniziale.
+L'icona in alto a destra apre le impostazioni della TV. Il nome scritto nelle impostazioni di Lumen ne cambia l'iniziale.
+
+I loghi dei voti vengono da Simple Icons; i marchi restano dei rispettivi proprietari.
 
 ## Usarla come Home
 Prova "Imposta come Home" nelle impostazioni di Lumen. Se la TV non lo permette:
