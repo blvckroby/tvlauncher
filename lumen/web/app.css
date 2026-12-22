@@ -1,0 +1,18 @@
+/* solo nell'app: niente sfocature in tempo reale, pesanti sulle TV */
+.tvapp *{backdrop-filter:none!important}
+.tvapp .dock{background:rgba(48,48,54,.92)}
+.tvapp .seg,.tvapp .src,.tvapp .btn:not(.f),.tvapp .ev:not(.f){background:rgba(58,58,66,.72)}
+.tvapp .panel{background:rgba(0,0,0,.97)}
+.tvapp .bg.soft>*{filter:blur(6px)}
+.tvapp .note{display:none}
+.app img{width:100%;height:100%;border-radius:26px;display:block}
+.wx[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(7,200px);gap:22px;max-height:760px;overflow:hidden;padding:20px}
+.tile{height:190px;border-radius:28px;background:rgba(255,255,255,.09);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:transform .25s var(--ease)}
+.tile img{width:96px;height:96px}
+.tile span{font-size:20px;font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.f{background:#fff;color:#000;transform:scale(1.08)}
+.tvapp .form{width:1300px;display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
+.tvapp .form .actions,.tvapp .form small,.tvapp .form #pair{grid-column:1/-1;margin:0}
+.tvapp .form .btn{font-size:22px;height:60px;padding:0 28px}
+#pair{font-size:26px;font-weight:650;min-height:34px}

@@ -1,0 +1,118 @@
+package it.lumen.tv;
+
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.security.SecureRandom;
+import java.util.Collections;
+
+/**
+ * Per non scrivere le chiavi col telecomando: finché il pannello è aperto, il telefono (stessa rete Wi-Fi)
+ * apre una piccola pagina sulla TV e le incolla. Serve il codice mostrato sullo schermo; si chiude dopo
+ * l'invio, dopo 5 codici sbagliati o dopo 10 minuti.
+ */
+final class Pairing implements Runnable {
+    private static final int PORT = 8766;
+    private final MainActivity activity;
+    private final ServerSocket server;
+    private final String code = String.valueOf(100000 + new SecureRandom().nextInt(900000));
+    private final long until = System.currentTimeMillis() + 10 * 60000;
+    private int wrong;
+
+    Pairing(MainActivity a) throws IOException {
+        activity = a;
+        server = new ServerSocket(PORT);
+        server.setSoTimeout(10 * 60000);
+        new Thread(this, "pairing").start();
+    }
+
+    String describe() throws IOException {
+        for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
+            for (InetAddress a : Collections.list(n.getInetAddresses()))
+                if (a instanceof Inet4Address && a.isSiteLocalAddress())
+                    return "Dal telefono apri http://" + a.getHostAddress() + ":" + PORT + " e usa il codice " + code;
+        return "";
+    }
+
+    void close() {
+        try { server.close(); } catch (IOException ignored) { }
+    }
+
+    @Override
+    public void run() {
+        while (!server.isClosed() && System.currentTimeMillis() < until) {
+            try (Socket s = server.accept()) {
+                s.setSoTimeout(5000);
+                serve(s);
+            } catch (Exception e) {
+                if (server.isClosed()) return;
+            }
+        }
+        close();
+    }
+
+    private static String line(InputStream in) throws IOException {
+        StringBuilder b = new StringBuilder();
+        for (int c; (c = in.read()) != -1 && c != '\n' && b.length() < 2000; ) if (c != '\r') b.append((char) c);
+        return b.toString();
+    }
+
+    private void serve(Socket s) throws Exception {
+        InputStream in = new BufferedInputStream(s.getInputStream());
+        boolean post = line(in).startsWith("POST ");
+        int length = 0;
+        for (String h; !(h = line(in)).isEmpty(); )
+            if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
+        String message = "";
+        boolean done = false;
+        if (post && length > 0 && length < 4096) {
+            byte[] body = new byte[length];
+            for (int n = 0; n < length; ) {
+                int r = in.read(body, n, length - n);
+                if (r < 0) return;
+                n += r;
+            }
+            JSONObject form = new JSONObject();
+            for (String pair : new String(body, "UTF-8").split("&")) {
+                String[] kv = pair.split("=", 2);
+                if (kv.length == 2) form.put(kv[0], URLDecoder.decode(kv[1], "UTF-8").trim());
+            }
+            if (code.equals(form.optString("code"))) {
+                form.remove("code");
+                activity.js("window.paired && paired(" + form.toString() + ")");
+                message = "Fatto. Guarda la TV.";
+                done = true;
+            } else {
+                message = "Codice sbagliato.";
+                done = ++wrong >= 5;
+            }
+        }
+        String page = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+                + "<title>Lumen</title><body style='font:17px sans-serif;max-width:420px;margin:24px auto;padding:0 16px'>"
+                + "<h2>Chiavi per Lumen</h2><p><b>" + message + "</b></p><form method=post>"
+                + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)")
+                + field("fd", "Chiave football-data.org (facoltativa)") + field("city", "Città per il meteo")
+                + "<button style='font-size:17px;padding:12px 20px'>Invia alla TV</button></form>";
+        byte[] out = page.getBytes("UTF-8");
+        OutputStream o = s.getOutputStream();
+        o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "
+                + out.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+        o.write(out);
+        o.flush();
+        if (done) close();
+    }
+
+    private static String field(String name, String label) {
+        return "<p><label>" + label + "<br><input name=" + name + " autocomplete=off autocapitalize=off "
+                + "style='width:100%;font-size:17px;padding:8px'></label></p>";
+    }
+}

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumen TV Launcher</title>
+<meta name="claude:search" content="Prototipo di un launcher minimal per Android TV in stile Apple TV, con sezioni Live Sport e Film e Serie TV, Top 10 e dock delle app. Ha il pulsante Sorgenti HDMI e può leggere film, serie e partite con le proprie chiavi API dal file scaricato. Si naviga con le frecce e Invio come con un telecomando.">
+<style>
+@font-face{font-family:InterTV;src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900}
+:root{--ink:#f5f5f7;--dim:rgba(235,235,245,.62);--faint:rgba(235,235,245,.38);--glass:rgba(255,255,255,.11);--live:#ff453a;--ease:cubic-bezier(.22,.8,.2,1)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden}
+body{font-family:InterTV,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11"}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus{outline:none}
+#tv{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;background:#000}
+
+/* sfondo ambientale */
+.stage{position:absolute;inset:0;isolation:isolate}
+.bg{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+.bg.soft>*{filter:blur(10px);transform:scale(1.05)}
+.bg.on{opacity:1}
+.bg svg{width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.9) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 75%),linear-gradient(0deg,#000 8%,rgba(0,0,0,.7) 38%,rgba(0,0,0,0) 68%)}
+
+/* barra in alto */
+header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;align-items:center;justify-content:center;z-index:5}
+.seg{display:flex;gap:6px;padding:6px;border-radius:99px;background:var(--glass);backdrop-filter:blur(40px) saturate(1.6)}
+.seg button{height:60px;padding:0 34px;border-radius:99px;font-size:26px;font-weight:560;color:var(--dim);transition:background .25s,color .25s,transform .25s var(--ease)}
+.seg button[aria-selected=true]{background:rgba(255,255,255,.16);color:var(--ink)}
+.seg button.f{background:#fff;color:#000;transform:scale(1.06)}
+.status{position:absolute;right:0;display:flex;align-items:center;gap:30px;font-size:30px;font-variant-numeric:tabular-nums}
+.status .wx{display:flex;align-items:center;gap:12px;color:var(--dim);font-weight:450}
+.status time{font-weight:600}
+
+/* pagine */
+.page{position:absolute;left:0;right:0;top:136px;bottom:176px;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .35s,transform .45s var(--ease),visibility .35s}
+.page.on{opacity:1;visibility:visible;transform:none}
+
+/* sport */
+.hero{position:absolute;left:80px;top:34px;right:80px}
+.when{display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;color:var(--dim)}
+.when b{color:var(--ink);font-weight:650}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--live)}
+.hero h1{display:flex;white-space:nowrap;font-size:88px;line-height:1.12;font-weight:720;letter-spacing:-.045em;margin:20px 0 14px}
+.hero h1 span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hero h1 i{font-style:normal;font-weight:250;color:var(--faint);padding:0 .18em}
+.hero p{font-size:28px;color:var(--dim)}
+.actions{display:flex;align-items:center;gap:18px;margin-top:30px}
+.btn{height:66px;padding:0 38px;border-radius:99px;background:var(--glass);backdrop-filter:blur(30px);font-size:25px;font-weight:600;display:inline-flex;align-items:center;gap:14px;transition:transform .25s var(--ease),background .2s,color .2s,box-shadow .3s}
+.btn.f{background:#fff;color:#000;transform:scale(1.07);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.count{margin-left:22px;font-size:25px;color:var(--dim);font-variant-numeric:tabular-nums}
+.count b{color:var(--ink);font-weight:640}
+
+.cal{position:absolute;left:0;right:0;bottom:6px}
+.cal h2,.row h2{font-size:27px;font-weight:640;padding:0 80px;letter-spacing:-.01em}
+.track{display:flex;gap:22px;padding:18px 80px 20px;overflow:hidden}
+.ev{flex:0 0 334px;height:214px;border-radius:24px;padding:22px 26px;background:rgba(255,255,255,.085);backdrop-filter:blur(30px);display:flex;flex-direction:column;transition:transform .28s var(--ease),background .2s,color .2s,box-shadow .3s}
+.ev .d{display:flex;justify-content:space-between;font-size:20px;color:var(--dim);font-weight:560;font-variant-numeric:tabular-nums}
+.ev .t{margin-top:auto;font-size:30px;line-height:1.16;font-weight:650;letter-spacing:-.02em}
+.ev .c{font-size:19px;color:var(--dim);margin-top:10px;display:flex;align-items:center;gap:10px}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.ev.f{background:#f5f5f7;color:#000;transform:scale(1.07);box-shadow:0 26px 50px rgba(0,0,0,.6);position:relative;z-index:2}
+.ev.f .d,.ev.f .c{color:rgba(0,0,0,.58)}
+
+/* film e serie */
+.info{position:absolute;left:80px;top:0;width:760px;height:350px;overflow:hidden}
+.info h1{height:80px;display:flex;align-items:flex-end;font-size:60px;line-height:1.15;font-weight:720;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .logo{display:block;max-height:80px;max-width:520px;object-fit:contain;object-position:left bottom}
+.info .m{margin-top:18px;font-size:23px;color:var(--dim);font-weight:520}
+.info .chips{margin-top:16px}
+.info p{margin-top:16px;max-width:680px;font-size:23px;line-height:1.45;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.m{display:flex;align-items:center;gap:18px;white-space:nowrap}
+.len{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 14px;border-radius:99px;background:#f5f5f7;color:#000;font-size:24px;font-weight:720;font-variant-numeric:tabular-nums}
+.row{position:absolute;left:0;right:0}
+#cine .row{transition:transform .55s cubic-bezier(.25,.8,.25,1),opacity .35s}
+.row.films{top:364px}
+.row.series{top:654px;-webkit-mask-image:linear-gradient(#000 30%,transparent 56%);mask-image:linear-gradient(#000 30%,transparent 56%)}
+#cine.low .row{transform:translateY(-290px)}
+#cine.low .row.films{opacity:0;pointer-events:none}
+#cine.low .row.series{-webkit-mask-image:none;mask-image:none}
+#tv:has(#cine.on) .note{opacity:0}
+.row .track{gap:14px;padding:14px 80px 18px;scroll-padding:0 80px}
+.it{flex:0 0 auto;display:flex;align-items:flex-end;transition:transform .28s var(--ease)}
+.num{font-size:140px;line-height:.74;font-weight:800;letter-spacing:-.06em;padding-right:.06em;color:transparent;-webkit-text-stroke:3px rgba(245,245,247,.34);margin-right:-10px;font-variant-numeric:tabular-nums}
+.poster{width:148px;height:208px;border-radius:16px;overflow:hidden;position:relative;z-index:1;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:box-shadow .3s}
+.poster svg{width:100%;height:100%;display:block}
+.poster span{position:absolute;left:12px;right:10px;bottom:11px;font-size:19px;line-height:1.1;font-weight:760;letter-spacing:-.015em;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.it.f{transform:scale(1.05);position:relative;z-index:3}
+.it.f .poster{box-shadow:0 0 0 4px #fff,0 24px 44px rgba(0,0,0,.75)}
+.it.f .num{color:#f5f5f7;-webkit-text-stroke-color:#f5f5f7}
+
+.poster{flex:none;transition:width .35s var(--ease),box-shadow .3s}
+.poster .wide{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:#111}
+.poster .wide::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0) 55%)}
+.poster .wide img.cover{object-position:center}
+.poster .wide>svg{width:100%;height:100%;filter:brightness(1.5) saturate(1.2)}
+.poster .wide b{position:absolute;left:18px;right:18px;bottom:14px;z-index:1;font-size:25px;line-height:1.15;font-weight:760;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.poster .wide b img{display:block;width:auto;height:auto;max-width:200px;max-height:64px;object-fit:contain}
+.it.f .poster{width:370px}
+.it.f .poster .wide{opacity:1}
+.it.f .poster>span:not(.wide){opacity:0}
+.row .track::after{content:'';flex:0 0 240px}
+.track.still{scroll-behavior:auto}.track.still .poster,.track.still .it{transition:none}
+
+.chips{display:flex;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 13px;border-radius:9px;background:rgba(255,255,255,.14);font-size:20px;font-weight:700;color:var(--ink)}
+.chip small{font-size:15px;font-weight:560;color:var(--dim)}
+.card .chips{margin-top:18px}
+.card .m{margin-top:22px}
+.card #sPeople{font-size:22px;margin-top:12px}
+.card #sPeople:empty{display:none}
+.poster{transition:width .55s cubic-bezier(.25,.8,.25,1),box-shadow .4s}
+.it{transition:transform .55s cubic-bezier(.25,.8,.25,1)}
+.num{transition:color .4s,-webkit-text-stroke-color .4s}
+.poster>span{transition:opacity .3s}
+.poster .wide{transition:opacity .45s ease}
+.it.f .poster .wide{transition-delay:.08s}
+
+/* dock */
+nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;z-index:5;pointer-events:none}
+.dock{pointer-events:auto;display:flex;gap:22px;padding:18px 22px;border-radius:44px;background:rgba(255,255,255,.13);backdrop-filter:blur(50px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 20px 60px rgba(0,0,0,.4)}
+.app{position:relative;width:100px;height:100px;border-radius:26px;display:grid;place-items:center;text-align:center;font-weight:760;font-size:19px;line-height:1.05;letter-spacing:-.02em;transition:transform .28s var(--ease),box-shadow .3s,margin .28s var(--ease)}
+.app svg{width:44px;height:44px}
+.app em{position:absolute;bottom:126px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:20px;font-weight:600;color:#000;background:#f5f5f7;padding:7px 16px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none}
+.app.f{transform:scale(1.24) translateY(-10px);margin:0 10px;box-shadow:0 18px 34px rgba(0,0,0,.55)}
+.app.f em{opacity:1}
+
+/* scheda */
+#sheet{position:absolute;inset:0;z-index:9;background:linear-gradient(90deg,#000 0,rgba(0,0,0,.75) 40%,rgba(0,0,0,.05) 100%);display:flex;align-items:center;justify-content:flex-start;padding-left:80px;opacity:0;visibility:hidden;transition:.3s}
+#sheet.on{opacity:1;visibility:visible}
+.card{width:860px}
+.card h3{font-size:58px;line-height:1.08;letter-spacing:-.03em;font-weight:720}
+.card .m{font-size:25px;color:var(--dim);margin-top:16px}
+.card p{font-size:26px;line-height:1.5;color:var(--dim);margin-top:18px}
+.card .actions{margin-top:40px}
+
+.note{position:absolute;bottom:40px;font-size:17px;line-height:1.5;color:var(--faint);z-index:4}
+.src{position:absolute;left:0;height:64px;padding:0 28px;border-radius:99px;background:var(--glass);backdrop-filter:blur(40px);display:flex;align-items:center;gap:14px;font-size:25px;font-weight:560;transition:transform .25s var(--ease),background .2s,color .2s}
+.src.f{background:#fff;color:#000;transform:scale(1.06)}
+.cover{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
+.poster>img{width:100%;height:100%;object-fit:cover;display:block}
+.info .logo{display:block;max-height:72px;max-width:460px;object-fit:contain;object-position:left bottom}
+.info p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.hero h1 img{height:.82em;width:.82em;object-fit:contain;vertical-align:-.06em;margin:0 .22em 0 0}
+.ev .t img{width:30px;height:30px;object-fit:contain;vertical-align:-5px;margin-right:12px}
+.ev .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.6);backdrop-filter:blur(50px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;opacity:0;visibility:hidden;transition:.3s}
+.panel.on{opacity:1;visibility:visible}
+.panel h3{font-size:52px;font-weight:720;letter-spacing:-.03em}
+.inputs{display:flex;gap:26px}
+.in{width:270px;height:230px;border-radius:32px;background:var(--glass);padding:30px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;transition:transform .25s var(--ease),background .2s,color .2s}
+.in svg{margin-bottom:auto}
+.in b{font-size:30px;font-weight:650}.in span{font-size:20px;color:var(--dim)}
+.in.off{opacity:.45}
+.in.f{background:#fff;color:#000;transform:scale(1.08);opacity:1}.in.f span{color:rgba(0,0,0,.55)}
+.form{width:900px;display:flex;flex-direction:column;gap:22px}
+.form label{display:flex;flex-direction:column;gap:8px;font-size:21px;color:var(--dim)}
+.form input,.form select{font:inherit;font-size:25px;color:var(--ink);background:#1c1c1f;border:3px solid transparent;border-radius:18px;padding:16px 22px;outline:0}
+.form input:focus,.form select:focus{border-color:#fff}
+.form small{font-size:17px;line-height:1.5;color:var(--faint)}
+.form .actions{display:flex;gap:18px;margin:6px 0 0}
+#tv:has(#sheet.on)>:is(header,.page,nav,.note){opacity:0;transition:opacity .3s}
+#tv:has(#sheet.on) .page{visibility:hidden}
+#toast{position:absolute;left:50%;bottom:200px;transform:translateX(-50%) translateY(10px);z-index:10;background:#f5f5f7;color:#000;font-size:23px;font-weight:600;padding:16px 30px;border-radius:99px;opacity:0;transition:.3s var(--ease);pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main id="tv">
+  <div class="stage"><div class="bg" id="bgA"></div><div class="bg" id="bgB"></div></div><div class="shade"></div>
+
+  <header data-zone="0">
+    <button class="src" id="srcBtn"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h18v5l-3 3H6l-3-3Z"/><path d="M7 11h10"/></svg>Sorgenti</button>
+    <div class="seg" role="tablist">
+      <button role="tab" data-tab="sport" aria-selected="true">Live Sport</button>
+      <button role="tab" data-tab="cine" aria-selected="false">Film e Serie TV</button>
+    </div>
+    <div class="status">
+      <span class="wx" aria-label="Meteo a Milano">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 27h16a6 6 0 0 0 .8-11.9A9 9 0 0 0 9.400 17 5 5 0 0 0 10 27Z"/></svg>
+        6° Milano
+      </span>
+      <time id="clock">17:47</time>
+    </div>
+  </header>
+
+  <section class="page on" id="sport">
+    <div class="hero">
+      <div class="when" id="hWhen"></div>
+      <h1 id="hTitle"></h1>
+      <p id="hSub"></p>
+      <div class="actions" data-zone="1">
+        <button class="btn" id="hWatch"></button>
+        <button class="btn" id="hRemind">Ricordamelo</button>
+        <span class="count" id="hCount"></span>
+      </div>
+    </div>
+    <div class="cal">
+      <h2>In calendario</h2>
+      <div class="track" id="events" data-zone="2"></div>
+    </div>
+  </section>
+
+  <section class="page" id="cine">
+    <div class="info"><h1 id="iTitle"></h1><div class="m"><span id="iLen"></span><span id="iMeta"></span></div><div class="chips" id="iRate"></div><p id="iText"></p></div>
+    <div class="row films"><h2>Top 10 film</h2><div class="track" id="films" data-zone="1"></div></div>
+    <div class="row series"><h2>Top 10 serie TV</h2><div class="track" id="series" data-zone="2"></div></div>
+  </section>
+
+  <p class="note" style="left:80px">Frecce per muoverti<br>Invio per aprire</p>
+  <p class="note" id="credit" style="right:80px;text-align:right">Prototipo: dati di esempio<br>e grafiche segnaposto</p>
+
+  <nav aria-label="App più usate"><div class="dock" id="dock" data-zone="3"></div></nav>
+
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div class="card">
+      <h3 id="sTitle"></h3><div class="m"><span id="sLen"></span><span id="sMeta"></span></div><div class="chips" id="sRate"></div><p id="sText"></p><p id="sPeople"></p>
+      <div class="actions"><button class="btn" id="sGo"></button><button class="btn" id="sClose">Chiudi</button></div>
+    </div>
+  </div>
+  <div class="panel" id="sources" role="dialog" aria-modal="true" aria-label="Sorgenti"><h3>Sorgenti</h3><div class="inputs" id="inputs"></div></div>
+  <div class="panel" id="settings" role="dialog" aria-modal="true" aria-label="Impostazioni">
+    <h3>Dati veri</h3>
+    <form class="form" id="form" autocomplete="off">
+      <label>Chiave TMDB (API key o token di lettura)<input type="password" id="kTmdb"></label>
+      <label>Chiave OMDb, per i voti IMDb, Rotten Tomatoes e Metacritic<input type="password" id="kOmdb"></label>
+      <label>Chiave football-data.org, facoltativa (serve avvia.py)<input type="password" id="kFd"></label>
+      <label>Top 10<select id="kProv"><option value="">Tutte le piattaforme in Italia</option><option value="8">Solo Netflix</option><option value="119">Solo Prime Video</option><option value="337">Solo Disney+</option></select></label>
+      <div class="actions"><button class="btn" type="submit" id="save">Salva e aggiorna</button><button class="btn" type="button" id="cancel">Chiudi</button></div>
+      <small>Le chiavi restano in questo browser. This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilità in streaming: JustWatch. Voti: OMDb. Sport: TheSportsDB, Jolpica, football-data.org.</small>
+    </form>
+  </div>
+  <div id="toast" role="status"></div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const tv = $('#tv');
+function fit(){ const k = Math.min(innerWidth/1920, innerHeight/1080); tv.style.transform = `translate(-50%,-50%) scale(${k})`; }
+addEventListener('resize', fit); fit();
+
+/* ---------- dati dimostrativi ---------- */
+// [inizio, durata min, titolo breve, casa, ospite, competizione, canale, colore1, colore2, sport]
+const EVENTS = [
+ ['2026-12-26T18:30',115,'Bournemouth','Villa','Premier League, Boxing Day','Sky Sport','#c8102e','#7a1640','calcio'],
+ ['2027-01-03T12:30',115,'Inter','Sassuolo','Serie A, 17ª giornata','DAZN','#0b4fd8','#0a9d58','calcio'],
+ ['2027-01-03T16:15',115,'Real Madrid','Getafe','La Liga','DAZN','#c9a44c','#1d4ed8','calcio'],
+ ['2027-01-03T20:45',115,'Lens','PSG','Ligue 1','Sky Sport','#e5b800','#0a2a6b','calcio'],
+ ['2027-01-06T20:45',115,'Lazio','Inter','Serie A, 18ª giornata','DAZN','#6ec6f5','#0b4fd8','calcio'],
+ ['2027-01-08T20:30',115,'Dortmund','Mainz','Bundesliga','Sky Sport','#fde100','#c3141e','calcio'],
+ ['2027-01-09T18:00',115,'Milan','Roma','Serie A, 19ª giornata','DAZN','#d0021b','#a5522a','calcio'],
+ ['2027-01-09T21:00',115,'Real Madrid','Levante','La Liga','DAZN','#c9a44c','#a50044','calcio'],
+ ['2027-01-10T20:45',115,'Inter','Juventus','Serie A, 19ª giornata','DAZN','#0b4fd8','#8a8a8a','calcio'],
+ ['2027-03-07T09:00',60,'GP di Thailandia','','MotoGP, Buriram','Sky Sport','#d0021b','#3b0a45','motori'],
+ ['2027-03-14T16:00',120,'GP del Bahrain','','Formula 1, Sakhir','Sky Sport','#e10600','#1d2a6b','motori']
+].map(a => ({start:new Date(a[0]),dur:a[1],home:a[2],away:a[3],name:a[3]?`${a[2]} – ${a[3]}`:a[2],comp:a[4],ch:a[5],c1:a[6],c2:a[7],sport:a[8]}));
+
+// [titolo, riga info, trama, tinta, motivo]
+const FILMS = [
+ ['Mission: Impossible – The Final Reckoning','Azione, con Tom Cruise','L’ottavo e ultimo capitolo delle missioni di Ethan Hunt.',210,0],
+ ['Campioni','Commedia, con Alessandro Gassmann','Una storia di sport e riscatto, tra le più viste della settimana.',35,1],
+ ['Give Me Some Sugah','Commedia, con Taraji P. Henson','Tra le novità più viste in Italia in questi giorni.',330,2],
+ ['In nome di altri','Thriller di Oriol Paulo','Un thriller spagnolo da più di una settimana in classifica.',185,3],
+ ['Bad Day','Film','In classifica da dieci giorni.',0,4],
+ ['Ray Gunn','Animazione','Appena arrivato in classifica.',265,0],
+ ['The Chosen: The Three Kings','Drammatico','Appena arrivato in classifica.',28,3],
+ ['Il Grinch','Animazione, per tutta la famiglia','Il classico delle feste, in classifica da quasi tre mesi.',130,1],
+ ['Dragon Trainer','Avventura, per tutta la famiglia','Un ragazzo, un drago e un’amicizia improbabile.',200,2],
+ ['Permafrost','Film','Tra i dieci titoli più visti.',195,1]
+];
+const SERIES = [
+ ['Orgoglio e pregiudizio','Miniserie in costume','La prima serie più vista in Italia nella settimana.',350,1],
+ ['Trinity','Thriller, 1 stagione','Thriller britannico con Richard Madden e Gugu Mbatha-Raw.',220,4],
+ ['Il capo perfetto','Miniserie','Nella classifica da due settimane.',45,2],
+ ['L’omicidio di JonBenét Ramsey','Miniserie crime','Appena entrata in classifica.',300,3],
+ ['Will Trent','Poliziesco, stagione 1','Un investigatore dal metodo fuori dagli schemi.',170,0],
+ ['ChiaroScuro','Serie, stagione 1','Da cinque settimane tra le più viste.',18,4],
+ ['From','Horror, 3 stagioni','Una cittadina da cui non si riesce a uscire.',150,1],
+ ['Grifters','Serie, stagione 1','Appena entrata in classifica.',275,2],
+ ['Lupin','Crime, con Omar Sy','Il ladro gentiluomo di Parigi.',230,3],
+ ['Black Doves','Spy story, con Keira Knightley','Intrighi e spie nella Londra di Natale.',5,0]
+];
+// [nome, etichetta, sfondo, colore testo]
+const APPS = [
+ ['Netflix','Netflix','#16161a','#ff5a5f'],['YouTube','You<br>Tube','#f5f5f7','#e0201b'],['Prime Video','prime<br>video','#1279d6','#fff'],
+ ['DAZN','DAZN','#e9f21d','#000'],['Disney+','Disney+','#102a6b','#fff'],['NOW','NOW','#00555a','#d9fff8'],
+ ['RaiPlay','Rai<br>Play','#0061d5','#fff'],['Mediaset Infinity','Infinity','#3b1a78','#fff'],['Spotify','Spotify','#1db954','#05240f'],['Impostazioni','','#55555c','#fff']
+];
+
+FILMS[0].len = '2 h 49 min'; FILMS[7].len = '1 h 26 min';   // le altre durate arrivano da TMDB
+
+/* ---------- grafica generata (nessuna locandina reale) ---------- */
+let uid = 0;
+function art(h, motif, w=156, ht=222){
+  const id = 'g'+(uid++), a=`hsl(${h} 62% 46%)`, b=`hsl(${(h+40)%360} 70% 9%)`, c=`hsl(${(h+25)%360} 85% 72%)`, d=`hsl(${h} 55% 16%)`;
+  const shapes = [
+   `<circle cx="104" cy="70" r="44" fill="${c}"/><path d="M0 162 48 108l30 34 26-22 52 50v52H0Z" fill="${d}"/><path d="M0 194l60-40 44 30 52-24v62H0Z" fill="${b}"/>`,
+   `<circle cx="78" cy="76" r="50" fill="${c}" opacity=".92"/><path d="M-10 150q44-26 88 0t88 0v80H-10Z" fill="${d}"/><path d="M-10 180q44-26 88 0t88 0v60H-10Z" fill="${b}"/>`,
+   `<path d="M-20 40 120-20l20 30L0 80Z" fill="${c}" opacity=".8"/><circle cx="78" cy="96" r="24" fill="${b}"/><path d="M28 222c0-60 18-90 50-90s50 30 50 90Z" fill="${b}"/>`,
+   `<path d="M78-10 150 230H6Z" fill="${c}" opacity=".35"/><circle cx="78" cy="138" r="11" fill="${b}"/><path d="M62 196l6-42h20l6 42Z" fill="${b}"/><rect y="194" width="156" height="30" fill="${b}"/>`,
+   `<g fill="${b}"><rect x="6" y="96" width="32" height="126"/><rect x="44" y="62" width="40" height="160"/><rect x="90" y="118" width="24" height="104"/><rect x="120" y="80" width="30" height="142"/></g><g fill="${c}"><rect x="52" y="76" width="6" height="9"/><rect x="68" y="100" width="6" height="9"/><rect x="128" y="96" width="6" height="9"/><rect x="16" y="120" width="6" height="9"/></g>`
+  ];
+  return `<svg viewBox="0 0 156 222" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".4" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="156" height="222" fill="url(#${id})"/>${shapes[motif]}</svg>`;
+}
+function backdrop(h, motif){ // versione ampia per lo sfondo: il motivo sta a destra
+  const inner = art(h,motif).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+  const id='k'+(uid++);
+  return `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${id}g"><stop stop-color="#000"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="${id}m"><rect x="260" width="380" height="360" fill="url(#${id}g)"/></mask></defs><rect width="640" height="360" fill="hsl(${(h+40)%360} 70% 7%)"/><g mask="url(#${id}m)" opacity=".6"><svg x="260" y="0" width="380" height="360" viewBox="0 0 156 222" preserveAspectRatio="xMidYMid slice">${inner}</svg></g></svg>`;
+}
+function stadium(e){
+  const id='s'+(uid++);
+  const lamps = (x,y)=>Array.from({length:12},(_,i)=>`<circle cx="${x+(i%4)*13}" cy="${y+Math.floor(i/4)*11}" r="3.4" fill="#fff"/>`).join('');
+  const field = e.sport==='motori'
+    ? `<g fill="none" stroke="#fff" stroke-linecap="round"><path d="M520 1080C760 760 1000 880 1180 700S1420 470 1640 560s330 40 340-120" stroke-opacity=".22" stroke-width="3"/><path d="M700 1080C900 830 1080 960 1290 760s280-190 430-110 240 30 260-40" stroke-opacity=".22" stroke-width="3"/><path d="M610 1080C830 795 1040 920 1235 730s300-245 470-140" stroke-opacity=".14" stroke-width="3" stroke-dasharray="26 34"/></g>`
+    : e.sport==='basket'
+    ? `<g stroke="#fff" stroke-opacity=".2" stroke-width="2" fill="none"><path d="M620 1080 930 520h720l330 560M1290 520v560"/><ellipse cx="1290" cy="720" rx="190" ry="74"/></g>`
+    : `<g stroke="#fff" stroke-opacity=".2" stroke-width="2" fill="none"><path d="M560 1080 910 500h760l360 580M1290 500v580M760 750h1060"/><ellipse cx="1290" cy="750" rx="210" ry="80"/></g>`;
+  return `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"><defs>
+  <radialGradient id="${id}a"><stop stop-color="${e.c1}"/><stop offset="1" stop-color="${e.c1}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${id}b"><stop stop-color="${e.c2}"/><stop offset="1" stop-color="${e.c2}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${id}w"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1920" height="1080" fill="#04060b"/>
+  <ellipse cx="1060" cy="430" rx="660" ry="560" fill="url(#${id}a)" opacity=".8"/><ellipse cx="1710" cy="470" rx="600" ry="540" fill="url(#${id}b)" opacity=".65"/>
+  <circle cx="1130" cy="170" r="170" fill="url(#${id}w)"/><circle cx="1760" cy="150" r="170" fill="url(#${id}w)"/>${lamps(1110,155)}${lamps(1740,135)}
+  ${field}</svg>`;
+}
+
+/* ---------- sfondo con dissolvenza ---------- */
+let bgTurn = 0, bgKey = '', bgTimer, bgToken = 0, lastInfo = '';
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fadeIn(el){ if(!calm) el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.25,.8,.25,1)'}); }
+// il nuovo sfondo sale sopra il vecchio solo quando l'immagine è pronta: niente lampi neri
+function setBg(key, html, soft){
+  if(key===bgKey) return; bgKey=key; clearTimeout(bgTimer); const token=++bgToken;
+  bgTimer = setTimeout(async()=>{
+    const next = bgTurn ? $('#bgA') : $('#bgB'), prev = bgTurn ? $('#bgB') : $('#bgA');
+    clearTimeout(next.hide); next.style.transition='none'; next.classList.remove('on'); next.innerHTML = html(); next.classList.toggle('soft',!!soft);
+    await next.querySelector('img')?.decode().catch(()=>{});
+    if(token!==bgToken) return;
+    next.style.transition=''; next.style.zIndex=1; prev.style.zIndex=0; void next.offsetWidth; next.classList.add('on'); bgTurn ^= 1;
+    prev.hide = setTimeout(()=>prev.classList.remove('on'), 850);
+  }, 170);
+}
+// scorrimento con la stessa curva e durata dell'allargamento delle card
+function glide(tr, to){
+  cancelAnimationFrame(tr.raf); const from=tr.scrollLeft, t0=performance.now(); tr.to=to;
+  const step = now => { const k = calm?1:Math.min(1,(now-t0)/550); tr.scrollLeft = from+(to-from)*(1-Math.pow(1-k,3)); if(k<1) tr.raf=requestAnimationFrame(step); else tr.to=null; };
+  tr.raf = requestAnimationFrame(step);
+}
+const stopGlide = tr => { cancelAnimationFrame(tr.raf); tr.to=null; };
+
+/* ---------- sport ---------- */
+const hhmm = d => d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const sameDay = (a,b) => a.toDateString()===b.toDateString();
+function dayLabel(d){
+  const now=new Date(), tom=new Date(now.getTime()+864e5);
+  if(sameDay(d,now)) return d.getHours()>=18?'Stasera':'Oggi';
+  if(sameDay(d,tom)) return 'Domani';
+  return d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+}
+const isLive = e => { const n=Date.now(); return n>=+e.start && n<+e.start+e.dur*6e4; };
+let upcoming = EVENTS.filter(e => +e.start+e.dur*6e4 > Date.now());
+if(!upcoming.length) upcoming = EVENTS;          // demo aperta dopo gennaio 2027
+let main = upcoming[0];
+let shown = main;
+const reminders = new Set();
+
+function showEvent(e){
+  if(e!==shown) fadeIn($('.hero'));
+  shown = e;
+  const live = isLive(e);
+  $('#hWhen').innerHTML = (live?'<span class="dot"></span><b>In diretta</b>':`<b>${dayLabel(e.start)} alle ${hhmm(e.start)}</b>`) + `<span>${e===main?'Main event':e.comp}</span>`;
+  $('#hTitle').innerHTML = e.away ? `<span>${crest(e.logoH)}${esc(e.home)}</span><i>–</i><span>${crest(e.logoA)}${esc(e.away)}</span>` : `<span>${esc(e.home)}</span>`;
+  $('#hSub').textContent = `${e.comp}. In diretta su ${e.ch}.`;
+  $('#hWatch').textContent = live ? `Guarda ora su ${e.ch}` : `Apri ${e.ch}`;
+  $('#hRemind').textContent = reminders.has(e) ? 'Promemoria attivo' : 'Ricordamelo';
+  tick();
+  if(tab==='sport') setBg('e'+e.name, ()=>stadium(e));
+}
+function tick(){
+  const now = new Date();
+  $('#clock').textContent = hhmm(now);
+  let s = Math.floor((shown.start-now)/1000), out='';
+  if(s>0){
+    const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), p=n=>String(n).padStart(2,'0');
+    out = d ? `tra <b>${d} ${d>1?'giorni':'giorno'} e ${h} h</b>` : `inizia tra <b>${h}:${p(m)}:${p(s%60)}</b>`;
+  }
+  $('#hCount').innerHTML = out;
+}
+
+function renderEvents(){
+  $('#events').innerHTML = upcoming.map((e,i)=>`
+  <button class="ev" data-i="${i}">
+    <span class="d"><span>${isLive(e)?'In diretta':dayLabel(e.start)}</span><span>${hhmm(e.start)}</span></span>
+    <span class="t"><span>${crest(e.logoH)}${esc(e.home)}</span>${e.away?`<span>${crest(e.logoA)}${esc(e.away)}</span>`:''}</span>
+    <span class="c"><span class="sw" style="background:${e.c1}"></span>${esc(e.comp.split(',')[0].replace(' Christmas Day','').replace(' italiana',''))}, ${esc(e.ch)}</span>
+  </button>`).join('');
+}
+renderEvents();
+
+/* ---------- film, serie, dock ---------- */
+function row(el, list){
+  el.innerHTML = list.map((f,i)=>{
+    const short=esc(f[0].split(' – ')[0]);
+    const tall = f.poster?`<img src="${esc(f.poster)}" alt="">`:`${art(f[3],f[4])}<span>${short}</span>`;
+    const wide = `<span class="wide">${f.back?cover(f.back.replace('/w1280/','/w780/')):backdrop(f[3],f[4])}<b>${f.logo?`<img src="${esc(f.logo)}" alt="">`:short}</b></span>`;
+    return `<button class="it" data-i="${i}" aria-label="${i+1}. ${esc(f[0])}"><span class="num">${i+1}</span><span class="poster">${tall}${wide}</span></button>`;
+  }).join('');
+}
+row($('#films'), FILMS); row($('#series'), SERIES);
+let title = FILMS[0];
+function showTitle(f){
+  title=f; f.key=f[0];
+  $('#iTitle').innerHTML=f.logo?`<img class="logo" src="${esc(f.logo)}" alt="${esc(f[0])}">`:esc(f[0].split(' – ')[0]);
+  $('#iLen').innerHTML=clock(f); $('#iRate').innerHTML=chips(f); if(f.key!==lastInfo){ lastInfo=f.key; fadeIn($('.info')); }
+  $('#iMeta').textContent=(f[0].includes(' – ')?f[0].split(' – ')[1]+'. ':'')+f[1];
+  $('#iText').textContent=f[2];
+  if(tab==='cine') setBg('t'+f[0]+(f.back||''), ()=>f.back?cover(f.back):backdrop(f[3],f[4]), true);
+}
+
+const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.200"/><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M19.400 4.600l-2.100 2.100M6.700 17.300l-2.100 2.100"/></svg>';
+$('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${a[0]}" style="background:${a[2]};color:${a[3]}">${a[1]||GEAR}<em>${a[0]}</em></button>`).join('');
+
+/* ---------- focus e telecomando ---------- */
+let tab='sport', zone=1, idx=[1,0,0,0], focused=null;
+const zoneEl = z => z===0 ? $('header') : z===3 ? $('#dock') : $('#'+tab).querySelector(`[data-zone="${z}"]`);
+const items = z => [...zoneEl(z).querySelectorAll('button')];
+
+function focus(z, i){
+  const list = items(z); i = Math.max(0, Math.min(list.length-1, i));
+  zone=z; idx[z]=i;
+  const el=list[i], tr=el.closest('.track');
+  focused?.classList.remove('f');
+  let l, w;
+  if(tr){ // misura la posizione a card già allargata, poi anima
+    const at=tr.scrollLeft; tr.classList.add('still'); el.classList.add('f');
+    l=el.offsetLeft; w=el.offsetWidth; el.classList.remove('f'); tr.scrollLeft=at; void tr.offsetWidth; tr.classList.remove('still');
+  }
+  focused=el; el.classList.add('f'); el.focus({preventScroll:true});
+  if(tab==='cine' && (z===1||z===2)) $('#cine').classList.toggle('low', z===2);
+  if(tr){ // scorre solo la riga, mai la pagina
+    const at = tr.to ?? tr.scrollLeft;
+    if(l-80 < at) glide(tr, Math.max(0,l-80));
+    else if(l+w+80 > at+1920) glide(tr, l+w+80-1920);
+  }
+  if(tab==='sport'){ if(z===2) showEvent(upcoming[i]); else if(z===1) showEvent(shown); else showEvent(main); }
+  else if(z===1) showTitle(FILMS[i]); else if(z===2) showTitle(SERIES[i]); else showTitle(title);
+}
+const tabIdx = () => tab==='sport'?1:2;
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id===t));
+  idx[1]=idx[2]=0; $('#cine').classList.remove('low'); document.querySelectorAll('.track').forEach(x=>{ stopGlide(x); x.scrollLeft=0; });
+  if(t==='sport'){ shown=main; showEvent(main); } else showTitle(FILMS[0]);
+}
+
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1900); }
+
+let sheetOpen=false, sheetBtn=0, back=null;
+function openSheet(){
+  sheetOpen=true; back=[zone,idx[zone]];
+  $('#sTitle').textContent=title[0]; $('#sMeta').textContent=title[1]; $('#sText').textContent=title[2]; $('#sLen').innerHTML=clock(title); $('#sRate').innerHTML=chips(title); $('#sPeople').textContent=title.people||'';
+  $('#sGo').textContent='Guarda su '+provider();
+  $('#sheet').classList.add('on'); focused?.classList.remove('f'); sheetFocus(0);
+}
+function sheetFocus(i){ sheetBtn=i; [$('#sGo'),$('#sClose')].forEach((b,n)=>b.classList.toggle('f',n===i)); }
+function closeSheet(){ sheetOpen=false; $('#sheet').classList.remove('on'); [$('#sGo'),$('#sClose')].forEach(b=>b.classList.remove('f')); focus(...back); }
+
+function activate(el){
+  if(el.dataset.tab) return setTab(el.dataset.tab);
+  if(el.id==='srcBtn') return openSources();
+  if(el.classList.contains('app') && APPS[el.dataset.i][0]==='Impostazioni') return openSettings();
+  if(el.classList.contains('app')) return toast('Apro '+APPS[el.dataset.i][0]);
+  if(el.classList.contains('it')) return openSheet();
+  if(el.classList.contains('ev') || el.id==='hWatch') return toast(`Apro ${shown.ch}: ${shown.name}`);
+  if(el.id==='hRemind'){
+    reminders.has(shown)?reminders.delete(shown):reminders.add(shown);
+    showEvent(shown); toast(reminders.has(shown)?`Ti avviso 10 minuti prima di ${shown.name}`:'Promemoria rimosso');
+  }
+}
+tv.addEventListener('click', e=>{
+  if(panel==='sources'){ const b=e.target.closest('.in'); if(b) pickInput(+b.dataset.i); else if(!e.target.closest('h3')) closePanel(); return; }
+  if(panel==='settings'){ if(e.target.id==='cancel') closePanel(); return; }
+  const b=e.target.closest('button'); if(!b) return;
+  if(sheetOpen){ if(b.id==='sGo') toast(`Apro ${provider()}: ${title[0]}`); return closeSheet(); }
+  const z=+b.closest('[data-zone]').dataset.zone; focus(z, items(z).indexOf(b)); activate(b);
+});
+tv.addEventListener('pointermove', e=>{
+  if(e.pointerType!=='mouse' || panel) return;
+  const b=e.target.closest('button'); if(!b||b===focused) return;
+  if(sheetOpen) return sheetFocus(b.id==='sClose'?1:0);
+  const z=+b.closest('[data-zone]').dataset.zone;
+  const tr=b.closest('.track'), keep=tr?.scrollLeft; focus(z, items(z).indexOf(b)); if(tr){ stopGlide(tr); tr.scrollLeft=keep; }
+});
+addEventListener('wheel', e=>{ const tr=e.target.closest?.('.track'); if(tr){ stopGlide(tr); tr.scrollLeft+=e.deltaY+e.deltaX; } }, {passive:true});
+
+addEventListener('keydown', e=>{
+  const k=e.key;
+  if(panel) return panelKey(e);
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' ','Escape','Backspace'].includes(k)) return;
+  e.preventDefault();
+  if(sheetOpen){
+    if(k==='ArrowLeft') sheetFocus(0); else if(k==='ArrowRight') sheetFocus(1);
+    else if(k==='Enter'||k===' '){ if(!sheetBtn) toast(`Apro ${provider()}: ${title[0]}`); closeSheet(); }
+    else if(k==='Escape'||k==='Backspace') closeSheet();
+    return;
+  }
+  if(k==='ArrowLeft'||k==='ArrowRight'){
+    const i=idx[zone]+(k==='ArrowRight'?1:-1);
+    focus(zone,i); const t=zone===0 && items(0)[idx[0]].dataset.tab; if(t && t!==tab) setTab(t);   // le schede cambiano al passaggio
+  } else if(k==='ArrowDown' && zone<3){
+    const z=zone+1; focus(z, z===3?4:idx[z]);
+  } else if(k==='ArrowUp' && zone>0){
+    const z=zone-1; focus(z, z===0?tabIdx():idx[z]);
+  } else if(k==='Enter'||k===' ') activate(focused);
+  else if(k==='Escape'||k==='Backspace') focus(0, tabIdx());
+});
+
+/* ---------- sorgenti ---------- */
+// Demo: nell'app vera l'elenco arriva da TvInputManager
+const INPUTS = [['HDMI 1','PlayStation 5',1],['HDMI 2','Decoder Sky',1],['HDMI 3','Nessun segnale',0],['HDMI 4','Nessun segnale',0],['TV','Digitale terrestre',1]];
+const PLUG = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linejoin="round"><path d="M3 8h18v5l-3 3H6l-3-3Z"/><path d="M7 11h10"/></svg>';
+const TVICON = '<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="m8 3 4 4 4-4"/></svg>';
+var panel = null, inSel = 0, panelBack = null;
+$('#inputs').innerHTML = INPUTS.map((x,i)=>`<button class="in${x[2]?'':' off'}" data-i="${i}">${x[0]==='TV'?TVICON:PLUG}<b>${x[0]}</b><span>${x[1]}</span></button>`).join('');
+function openPanel(name){ panelBack=[zone,idx[zone]]; panel=name; focused?.classList.remove('f'); $('#'+name).classList.add('on'); }
+function closePanel(){ $('#'+panel).classList.remove('on'); panel=null; document.activeElement?.blur(); focus(...panelBack); }
+function inFocus(i){ inSel=Math.max(0,Math.min(INPUTS.length-1,i)); [...$('#inputs').children].forEach((b,n)=>b.classList.toggle('f',n===inSel)); }
+function openSources(){ openPanel('sources'); inFocus(0); }
+function pickInput(i){ const x=INPUTS[i]; closePanel(); toast(x[2]?`Passo a ${x[0]}, ${x[1]}`:`${x[0]}: nessun segnale`); }
+function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kOmdb').value=cfg.omdb; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; setTimeout(()=>$('#kTmdb').focus(),60); }
+function panelKey(e){
+  const k=e.key;
+  if(k==='Escape' || (k==='Backspace' && panel==='sources')){ e.preventDefault(); return closePanel(); }
+  if(panel==='sources'){
+    if(k==='ArrowLeft') inFocus(inSel-1); else if(k==='ArrowRight') inFocus(inSel+1); else if(k==='Enter'||k===' ') pickInput(inSel);
+    if(k.startsWith('Arrow')||k==='Enter'||k===' ') e.preventDefault();
+    return;
+  }
+  if(k==='ArrowDown'||k==='ArrowUp'){
+    e.preventDefault();
+    const f=[$('#kTmdb'),$('#kOmdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
+    const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'?1:-1)))];
+    f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
+  }
+}
+
+/* ---------- dati veri ---------- */
+function esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function crest(u){ return u ? `<img src="${esc(u)}" alt="">` : ''; }
+function cover(u){ return `<img class="cover" src="${esc(u)}" alt="">`; }
+function provider(){ return title.prov || 'Netflix'; }
+const cfg = {tmdb:'',omdb:'',fd:'',prov:''};
+try{ Object.assign(cfg, JSON.parse(localStorage.getItem('lumen')||'{}')); }catch(_){}
+$('#form').addEventListener('submit', e=>{
+  e.preventDefault();
+  cfg.tmdb=$('#kTmdb').value.trim(); cfg.omdb=$('#kOmdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value;
+  try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){}
+  closePanel(); loadReal(true);
+});
+async function getJSON(url, headers){
+  const r = await fetch(url, {headers, signal:AbortSignal.timeout(12000)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+function tmdb(path, q={}){
+  const u = new URL('https://api.themoviedb.org/3'+path), h={};
+  Object.entries({language:'it-IT',...q}).forEach(([k,v])=>u.searchParams.set(k,v));
+  if(cfg.tmdb.length>40) h.Authorization='Bearer '+cfg.tmdb; else u.searchParams.set('api_key',cfg.tmdb);
+  return getJSON(u, h);
+}
+const IMG = (size,p) => p ? `https://image.tmdb.org/t/p/${size}${p}` : '';
+// IMDb, Rotten Tomatoes e Metacritic arrivano da OMDb (chiave facoltativa)
+async function ratings(d){
+  const out=[], id = d.imdb_id || d.external_ids?.imdb_id;
+  if(cfg.omdb && id){
+    const o = await getJSON(`https://www.omdbapi.com/?apikey=${encodeURIComponent(cfg.omdb)}&i=${encodeURIComponent(id)}`).catch(()=>null);
+    if(o?.imdbRating && o.imdbRating!=='N/A') out.push(['IMDb', o.imdbRating.replace('.',',')]);
+    const rt = o?.Ratings?.find(x=>x.Source==='Rotten Tomatoes'); if(rt) out.push(['Rotten Tomatoes', rt.Value]);
+    if(o?.Metascore && o.Metascore!=='N/A') out.push(['Metacritic', o.Metascore]);
+  }
+  if(d.vote_count>0) out.push(['TMDB', d.vote_average.toFixed(1).replace('.',',')]);
+  return out;
+}
+const CLOCK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.800 2.200"/></svg>';
+const clock = f => `<span class="len">${CLOCK}${esc(f.len||'–')}</span>`;
+const chips = f => (f.ratings || [['IMDb','–'],['Rotten Tomatoes','–'],['Metacritic','–']]).map(x=>`<span class="chip"><small>${esc(x[0])}</small>${esc(x[1])}</span>`).join('');
+const hm = m => m<60 ? m+' min' : `${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`;
+async function topTen(kind){
+  const out=[], seen=new Set();
+  const keys = d => [d.id, (d.title||d.name||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')];
+  for(let page=1; page<=3 && out.length<10; page++){
+    const list = cfg.prov
+      ? await tmdb(`/discover/${kind}`, {page, watch_region:'IT', with_watch_providers:cfg.prov, with_watch_monetization_types:'flatrate', sort_by:'popularity.desc'})
+      : await tmdb(`/trending/${kind}/week`, {page});
+    const full = await Promise.all(list.results.map(x=>tmdb(`/${kind}/${x.id}`, {append_to_response:'watch/providers,images,external_ids,credits,release_dates,content_ratings', include_image_language:'it,en,null'}).catch(()=>null)));
+    for(const d of full){
+      if(!d || out.length>=10 || !d.poster_path || keys(d).some(k=>seen.has(k))) continue;
+      const flat = d['watch/providers']?.results?.IT?.flatrate || [];
+      const hit = cfg.prov ? flat.find(p=>String(p.provider_id)===cfg.prov) || flat[0] : flat[0];
+      if(!cfg.prov && !hit) continue;      // solo ciò che si può vedere in abbonamento in Italia
+      keys(d).forEach(k=>seen.add(k));
+      const prov = (hit?.provider_name||'').replace(/ (Standard )?with Ads$/i,'');
+      const year = (d.release_date||d.first_air_date||'').slice(0,4);
+      const meta = [d.genres?.slice(0,2).map(g=>g.name).join(', '), year, prov].filter(Boolean).join(', ');
+      const f = [d.title||d.name, meta, d.overview||'', 220, 0];
+      const ep = d.episode_run_time?.[0] || d.last_episode_to_air?.runtime;
+      f.len = kind==='tv'
+        ? [d.number_of_seasons && `${d.number_of_seasons} stagion${d.number_of_seasons>1?'i':'e'}`, ep && `${ep} min a episodio`].filter(Boolean).join(', ')
+        : d.runtime ? hm(d.runtime) : '';
+      f.prov=prov; f.poster=IMG('w342',d.poster_path); f.back=IMG('w1280',d.backdrop_path);
+      const logo = d.images?.logos?.find(l=>l.iso_639_1==='it') || d.images?.logos?.find(l=>l.iso_639_1==='en');
+      f.logo = IMG('w500', logo?.file_path);
+      f.ratings = await ratings(d);
+      const age = d.release_dates?.results?.find(x=>x.iso_3166_1==='IT')?.release_dates?.find(x=>x.certification)?.certification
+               || d.content_ratings?.results?.find(x=>x.iso_3166_1==='IT')?.rating;
+      if(age) f[1] += `, ${/^\d+$/.test(age)?age+'+':age}`;
+      const by = d.created_by?.[0]?.name || d.credits?.crew?.find(c=>c.job==='Director')?.name;
+      const cast = d.credits?.cast?.slice(0,3).map(c=>c.name).join(', ');
+      f.people = [by && `${kind==='tv'?'Creata da':'Regia di'} ${by}.`, cast && `Con ${cast}.`].filter(Boolean).join(' ');
+      out.push(f);
+    }
+  }
+  if(!out.length) throw new Error('nessun titolo');
+  return out;
+}
+
+// canali: valori predefiniti, da controllare a ogni stagione
+const LEAGUES = [ // id TheSportsDB, nome, canale, colori, sport
+  [4332,'Serie A','DAZN','#0b4fd8','#0a9d58','calcio'],[4328,'Premier League','Sky Sport','#37003c','#c8102e','calcio'],
+  [4335,'La Liga','DAZN','#c9a44c','#a50044','calcio'],[4331,'Bundesliga','Sky Sport','#d3010c','#fde100','calcio'],
+  [4334,'Ligue 1','Sky Sport','#091c3e','#2a6df4','calcio'],[4407,'MotoGP','Sky Sport','#d0021b','#3b0a45','motori']
+];
+const FD = {SA:0, PL:1, PD:2, BL1:3, FL1:4};
+const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/';
+const ev = (L,o) => ({dur:L[5]==='calcio'?115:60, comp:L[1], ch:L[2], c1:L[3], c2:L[4], sport:L[5], away:'', ...o, name:o.away?`${o.home} – ${o.away}`:o.home});
+async function footballData(){
+  if(!cfg.fd || location.protocol==='file:') return [];
+  const day = n => new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+  const j = await getJSON(`/fd/matches?competitions=SA,PL,PD,BL1,FL1&dateFrom=${day(0)}&dateTo=${day(9)}`, {'X-Auth-Token':cfg.fd});
+  return j.matches.filter(m=>m.status!=='FINISHED' && m.status!=='POSTPONED' && m.homeTeam?.name).map(m=>ev(LEAGUES[FD[m.competition.code]], {
+    start:new Date(m.utcDate), home:m.homeTeam.shortName||m.homeTeam.name, away:m.awayTeam.shortName||m.awayTeam.name, logoH:m.homeTeam.crest, logoA:m.awayTeam.crest }));
+}
+async function sportsDb(skipFootball){
+  const found = await Promise.all(LEAGUES.filter((L,i)=>!(skipFootball && Object.values(FD).includes(i))).map(async L=>{
+    try{
+      const [n, l] = await Promise.all([getJSON(TSDB+'eventsnextleague.php?id='+L[0]), getJSON(TSDB+'lookupleague.php?id='+L[0]).catch(()=>null)]);
+      return (n.events||[]).map(x=>ev(L, { start:new Date((x.strTimestamp||`${x.dateEvent}T${x.strTime||'00:00:00'}`).replace(/(Z|\+00:00)?$/,'Z')),
+        home:x.strHomeTeam||x.strEvent, away:x.strAwayTeam||'', logoH:x.strHomeTeamBadge, logoA:x.strAwayTeamBadge, bg:x.strThumb||l?.leagues?.[0]?.strFanart1||'' }));
+    }catch(_){ return []; }
+  }));
+  return found.flat();
+}
+async function formula1(){
+  const y = new Date().getFullYear();
+  for(const season of [y, y+1]){
+    const races = (await getJSON(`https://api.jolpi.ca/ergast/f1/${season}.json`)).MRData.RaceTable.Races;
+    const r = races.find(x=>+new Date(`${x.date}T${x.time||'13:00:00Z'}`)+72e5 > Date.now());
+    if(r) return [ev([0,'Formula 1','Sky Sport','#e10600','#1d2a6b','motori'], {start:new Date(`${r.date}T${r.time||'13:00:00Z'}`), home:r.raceName, dur:120})];
+  }
+  return [];
+}
+async function loadSport(){
+  const fd = await footballData().catch(()=>{ toast('football-data non risponde: controlla la chiave'); return []; });
+  const all = [...fd, ...(await sportsDb(fd.length>0)), ...(await formula1().catch(()=>[]))]
+    .filter(e=>!isNaN(e.start) && +e.start+e.dur*6e4>Date.now());
+  if(!all.some(e=>e.sport==='calcio')) return false;   // senza partite resta il calendario di esempio
+  upcoming = all.sort((a,b)=>a.start-b.start).slice(0,20);
+  main = upcoming[0]; shown = main; idx[2]=0; renderEvents();
+  if(tab==='sport'){ showEvent(main); if(zone===2 && !panel) focus(2,0); }
+  return true;
+}
+async function loadReal(say){
+  const jobs = [loadSport().catch(()=>false)];
+  if(cfg.tmdb) jobs.push(Promise.all([topTen('movie'), topTen('tv')]).then(([f,t])=>{
+    FILMS.splice(0,FILMS.length,...f); SERIES.splice(0,SERIES.length,...t);
+    row($('#films'),FILMS); row($('#series'),SERIES); $('#cine').classList.remove('low'); title=FILMS[0]; idx[1]=tab==='cine'?0:idx[1];
+    if(tab==='cine'){ showTitle(title); if((zone===1||zone===2) && !panel) focus(zone,0); }
+    return true;
+  }).catch(()=>false));
+  const [sport, cine] = await Promise.all(jobs);
+  if(sport || cine) $('#credit').innerHTML = [cine?'Film e serie: TMDB, JustWatch':'Film e serie: esempio', sport?'Sport: TheSportsDB e altri':'Sport: esempio'].join('<br>');
+  if(say) toast(cine===false ? 'TMDB non risponde. Controlla la chiave e usa il file scaricato, non l’anteprima online' : sport||cine ? 'Dati aggiornati' : 'Nessun dato: apri il file scaricato e controlla la rete');
+}
+
+showEvent(main); focus(1,0); setInterval(tick,1000); loadReal();
+</script>
+</body>
+</html>
