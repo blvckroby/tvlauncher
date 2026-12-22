@@ -1,7 +1,7 @@
 /* solo nell'app: niente sfocature in tempo reale, pesanti sulle TV */
 .tvapp *{backdrop-filter:none!important}
 .tvapp .dock{background:rgba(48,48,54,.92)}
-.tvapp .seg,.tvapp .src,.tvapp .btn:not(.f),.tvapp .ev:not(.f){background:rgba(58,58,66,.72)}
+.tvapp .seg,.tvapp .src:not(.f),.tvapp .btn:not(.f),.tvapp .ev:not(.f){background:rgba(58,58,66,.72)}
 .tvapp .panel{background:rgba(0,0,0,.97)}
 .tvapp .note{display:none}
 .app img{width:100%;height:100%;border-radius:26px;display:block}
