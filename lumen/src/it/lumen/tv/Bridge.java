@@ -161,15 +161,18 @@ final class Bridge {
         TvInputManager m = (TvInputManager) activity.getSystemService(Context.TV_INPUT_SERVICE);
         if (m == null) return out.toString();
         int hdmi = 0;
+        boolean tv = false;      // terrestre, cavo e satellite aprono la stessa app: una voce sola
         for (TvInputInfo i : m.getTvInputList()) {
             boolean tuner = i.getType() == TvInputInfo.TYPE_TUNER;
             if (!tuner && i.getType() != TvInputInfo.TYPE_HDMI) continue;
+            if (tuner && tv) continue;
             try {
                 int state = m.getInputState(i.getId());
                 String label = String.valueOf(i.loadLabel(activity));
                 out.put(new JSONObject().put("id", i.getId()).put("tuner", tuner)
                         .put("name", tuner ? "TV" : "HDMI " + (++hdmi)).put("label", label)
                         .put("on", state != TvInputManager.INPUT_STATE_DISCONNECTED));
+                tv |= tuner;
             } catch (Exception ignored) {      // ingresso sparito nel frattempo
             }
         }

@@ -19,6 +19,8 @@ button:focus{outline:none}
 .stage{position:absolute;inset:0;isolation:isolate}
 .bg{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
 .bg.on{opacity:1}
+.bg.soft.on{opacity:.7}
+.bg canvas{width:100%;height:100%;object-fit:cover;display:block}
 .bg svg{width:100%;height:100%;display:block}
 .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.9) 0,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 75%),linear-gradient(0deg,#000 8%,rgba(0,0,0,.7) 38%,rgba(0,0,0,0) 68%)}
 
@@ -69,17 +71,21 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .comp{object-fit:contain;background:#17171a;border-radius:8px;padding:4px;flex:none}
 .when .comp{height:52px;min-width:52px;max-width:96px}
 .ev .comp{height:34px;min-width:34px;max-width:56px}
+.ch{display:inline-flex;align-items:center;gap:.28em;vertical-align:-.12em}
+.ch svg{height:1em;width:auto}.ch b{font-weight:750;letter-spacing:-.03em}.ch.dazn svg{height:1.25em}
+.ev .c>.ch{margin-left:auto;font-size:22px;color:var(--ink)}.ev.f .c>.ch{color:#000}
 .sw{width:10px;height:10px;border-radius:3px;flex:none}
 .ev.f{background:#f5f5f7;color:#000;transform:scale(1.07);box-shadow:0 26px 50px rgba(0,0,0,.6);position:relative;z-index:2}
 .ev.f .d,.ev.f .c{color:rgba(0,0,0,.58)}
 
 /* film e serie */
-.info{position:absolute;left:80px;top:0;width:760px;height:350px;overflow:hidden}
+.info{position:absolute;left:80px;right:80px;top:0;height:350px;padding-top:112px}
+.info>h1,.info>.m,.info>.chips{max-width:860px}
 .info h1{height:80px;display:flex;align-items:flex-end;font-size:60px;line-height:1.15;font-weight:720;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info .logo{display:block;max-height:80px;max-width:520px;object-fit:contain;object-position:left bottom}
 .info .m{margin-top:18px;font-size:23px;color:var(--dim);font-weight:520}
 .info .chips{margin-top:16px}
-.info p{margin-top:16px;max-width:680px;font-size:23px;line-height:1.45;color:var(--dim);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.info p{position:absolute;right:0;top:30px;width:780px;font-size:23px;line-height:1.45;text-shadow:0 2px 12px rgba(0,0,0,.9);display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}
 .m{display:flex;align-items:center;gap:18px;white-space:nowrap}
 .len{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 18px 0 14px;border-radius:99px;background:#f5f5f7;color:#000;font-size:24px;font-weight:720;font-variant-numeric:tabular-nums}
 .row{position:absolute;left:0;right:0}
@@ -152,7 +158,6 @@ nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:ce
 .cover{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .poster>img{width:100%;height:100%;object-fit:cover;display:block}
 .info .logo{display:block;max-height:72px;max-width:460px;object-fit:contain;object-position:left bottom}
-.info p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .ev .t img{width:30px;height:30px;object-fit:contain;vertical-align:-5px;margin-right:12px}
 .ev .t span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel{position:absolute;inset:0;z-index:9;background:rgba(0,0,0,.6);backdrop-filter:blur(50px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;opacity:0;visibility:hidden;transition:.3s}
@@ -346,12 +351,19 @@ let bgTurn = 0, bgKey = '', bgTimer, bgToken = 0;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function fadeIn(el){ if(!calm) el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.25,.8,.25,1)'}); }
 // il nuovo sfondo sale sopra il vecchio solo quando l'immagine è pronta: niente lampi neri
+function blurred(img){
+  const c=document.createElement('canvas'); c.width=480; c.height=270;
+  const x=c.getContext('2d'); x.filter='blur(5px)'; x.drawImage(img,-12,-7,504,284);
+  return c;
+}
 function setBg(key, html, soft){
   if(key===bgKey) return; bgKey=key; clearTimeout(bgTimer); const token=++bgToken;
   bgTimer = setTimeout(async()=>{
     const next = bgTurn ? $('#bgA') : $('#bgB'), prev = bgTurn ? $('#bgB') : $('#bgA');
     clearTimeout(next.hide); next.style.transition='none'; next.classList.remove('on'); next.innerHTML = html(); next.classList.toggle('soft',!!soft);
-    await next.querySelector('img')?.decode().catch(()=>{});
+    const img=next.querySelector('img');
+    await img?.decode().catch(()=>{});
+    if(soft && img?.naturalWidth && token===bgToken) img.replaceWith(blurred(img));
     if(token!==bgToken) return;
     next.style.transition=''; next.style.zIndex=1; prev.style.zIndex=0; void next.offsetWidth; next.classList.add('on'); bgTurn ^= 1;
     prev.hide = setTimeout(()=>{ prev.classList.remove('on'); prev.innerHTML=''; }, 850);
@@ -383,24 +395,45 @@ const reminders = new Set();
 
 function showEvent(e){
   if(e!==shown) fadeIn($('.hero'));
-  shown = e;
+  shown = e; tint(e);
   const live = isLive(e);
   $('#hWhen').innerHTML = (e.sport==='motori'?'':compLogo(e)) + (live?'<span class="dot"></span><b>In diretta</b>':`<b>${dayLabel(e.start)} alle ${hhmm(e.start)}</b>`) + `<span>${e===main?'Main event':e.comp}</span>`;
   $('#hTitle').innerHTML = `<span>${esc(e.home)}</span>` + (e.away ? `<span>${esc(e.away)}</span>` : '');
   $('#hTitle').classList.toggle('long', !e.away);      // il nome del Gran Premio può andare su due righe
   showLogos(e);
-  $('#hSub').textContent = `${e.comp}. In diretta su ${e.ch}.`;
-  $('#hWatch').textContent = live ? `Guarda ora su ${e.ch}` : `Apri ${e.ch}`;
+  $('#hSub').innerHTML = `${esc(e.comp)}. In diretta su ${chLogo(e.ch)}`;
+  $('#hWatch').innerHTML = (live ? 'Guarda ora su ' : 'Apri ') + chLogo(e.ch);
   $('#hRemind').textContent = reminders.has(e) ? 'Promemoria attivo' : 'Ricordamelo';
   tick();
-  if(tab==='sport') setBg('e'+e.name, ()=>stadium(e));
+  if(tab==='sport') eventBg(e);
 }
 // loghi: F1 e MotoGP dal file, squadre dai dati della partita o cercate per nome su TheSportsDB
+// colori sociali delle squadre più seguite; per le altre si usano quelli di TheSportsDB
+const COLOURS = Object.entries({
+ 'inter':'#0b4fd8','milan':'#d5001c','juventus':'#8a8a92','napoli':'#12a0d7','roma':'#8e1f2f','lazio':'#87d8f7','atalanta':'#1e71b8','fiorentina':'#5b2a86',
+ 'torino':'#8a1e2d','bologna':'#a21c26','genoa':'#a8122a','sassuolo':'#0a9d58','como':'#1656a8','parma':'#f7d117','udinese':'#8a8a92','cagliari':'#a3123a',
+ 'lecce':'#f4c300','verona':'#1d3f8f','pisa':'#12366f','cremonese':'#b5122b',
+ 'arsenal':'#ef0107','aston villa':'#7a1640','bournemouth':'#c8102e','brentford':'#e30613','brighton':'#0057b8','chelsea':'#034694','crystal palace':'#1b458f',
+ 'everton':'#003399','fulham':'#8a8a92','liverpool':'#c8102e','manchester city':'#6cabdd','man city':'#6cabdd','manchester united':'#da291c','man united':'#da291c',
+ 'newcastle':'#6b6b73','nottingham':'#dd0000','tottenham':'#132257','west ham':'#7a263a','wolv':'#fdb913','leeds':'#1d428a','sunderland':'#eb172b','burnley':'#6c1d45',
+ 'real madrid':'#c9a44c','barcelona':'#a50044','atletico':'#cb3524','atleti':'#cb3524','sevilla':'#d4001f','real betis':'#0b7a3b','betis':'#0b7a3b',
+ 'real sociedad':'#0067b1','athletic':'#ee2523','valencia':'#f18a00','villarreal':'#f5d100','getafe':'#1d4ed8','girona':'#d2122e','osasuna':'#b0141c','celta':'#8ac3ee',
+ 'bayern':'#dc052d','dortmund':'#fde100','leverkusen':'#e32221','leipzig':'#dd0741','frankfurt':'#c4151c','stuttgart':'#e32219','gladbach':'#0a9a4a',
+ 'psg':'#004170','paris saint':'#004170','paris sg':'#004170','marseille':'#2faee0','lyon':'#1442a0','monaco':'#e3001b','lille':'#c4122f','lens':'#e5b800','nice':'#c8102e'
+}).sort((a,b)=>b[0].length-a[0].length);
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const colourOf = n => COLOURS.find(([k])=>new RegExp('\\b'+k+(k==='wolv'?'':'\\b')).test(plain(n)))?.[1];
+function tint(e){ if(e.sport!=='calcio') return; e.c1=colourOf(e.home)||e.c1; e.c2=colourOf(e.away)||e.c2; }
+
+// stemmi: quelli in alta risoluzione di TheSportsDB, cercati per nome
 const found = new Map();
-function teamLogo(name){
-  if(!found.has(name)) found.set(name, getJSON(TSDB+'searchteams.php?t='+encodeURIComponent(name))
-    .then(j=>(j.teams||[]).find(t=>t.strSport==='Soccer')?.strBadge||'').catch(()=>{ found.delete(name); return ''; }));
-  return found.get(name);
+function teamInfo(name, comp, any){
+  const key=name+'|'+comp+'|'+any;
+  if(!found.has(name+'|'+comp+'|'+any)) found.set(key, getJSON(TSDB+'searchteams.php?t='+encodeURIComponent(name)).then(j=>{
+    const all=(j.teams||[]).filter(t=>t.strSport==='Soccer'), league=COMPS.find(c=>c[0].test(comp))?.[0];
+    return all.find(t=>league?.test(t.strLeague)) || all.find(t=>plain(t.strTeam)===plain(name)) || (any?all[0]:null);
+  }).catch(()=>{ found.delete(key); return null; }));
+  return found.get(key);
 }
 function showLogos(e){
   const box=$('#hLogos');
@@ -408,16 +441,30 @@ function showLogos(e){
     const f = /motogp/i.test(e.comp) ? 'motogp.png' : 'formula1.webp';
     box.innerHTML = `<img class="serie" src="loghi/${f}" alt="">`; return;
   }
-  const teams = [[e.home,'logoH',e.c1],[e.away,'logoA',e.c2]].filter(t=>t[0]);
-  box.innerHTML = teams.map(([n,k,c])=>`<div class="badge">${e[k]?crest(e[k]):`<b style="background:${c}">${esc(n.slice(0,3).toUpperCase())}</b>`}</div>`).join('');
-  teams.forEach(([n,k],i)=>{
+  const teams = [[e.home,'logoH','c1'],[e.away,'logoA','c2']].filter(t=>t[0]);
+  box.innerHTML = teams.map(([n,k,c])=>`<div class="badge">${e[k]?crest(e[k]):`<b style="background:${e[c]}">${esc(n.slice(0,3).toUpperCase())}</b>`}</div>`).join('');
+  teams.forEach(([n,k,c],i)=>{
     const el=box.children[i];
-    if(!e[k]) setTimeout(async()=>{ const u=await teamLogo(n); if(u && el.isConnected){ e[k]=u; el.innerHTML=crest(u); } });
+    setTimeout(async()=>{
+      const t=await teamInfo(n, e.comp, !e[k]); if(!t) return;
+      if(!colourOf(n) && /^#[0-9a-f]{6}$/i.test(t.strColour1) && !/^#(f{6}|0{6})$/i.test(t.strColour1)){
+        e[c]=t.strColour1; if(shown===e && tab==='sport') eventBg(e);
+      }
+      if(t.strBadge && e[k]!==t.strBadge){
+        const hd=new Image(); hd.src=t.strBadge;
+        hd.decode().then(()=>{ e[k]=t.strBadge; if(el.isConnected) el.innerHTML=crest(t.strBadge); }).catch(()=>{});
+      }
+    });
   });
 }
+const eventBg = e => setBg('e'+e.name+e.c1+e.c2, ()=>stadium(e));
 const COMPS = [[/serie a/i,'seriea.webp'],[/premier/i,'premier.png'],[/la ?liga/i,'laliga.png'],[/ligue/i,'ligue1.png'],[/bundesliga/i,'bundesliga.png'],
   [/champions/i,'champions.webp'],[/europa/i,'europa.png'],[/formula|\bf1\b/i,'formula1.webp'],[/motogp/i,'motogp.png']];
 const compLogo = e => { const c=COMPS.find(c=>c[0].test(e.comp)); return c ? `<img class="comp" src="loghi/${c[1]}" alt="">` : ''; };
+const SKY = '<svg viewBox="0 4.4 24 15.200" fill="currentColor" aria-hidden="true"><path d="M7.387 13.656c0 1.423-.933 2.454-2.823 2.675-1.35.147-3.337-.025-4.294-.148-.025-.147-.074-.343-.074-.49 0-1.252.663-1.522 1.3-1.522.664 0 1.694.123 2.455.123.834 0 1.104-.295 1.104-.565 0-.368-.343-.515-1.006-.638l-1.767-.343C.785 12.453 0 11.423 0 10.343c0-1.325.933-2.454 2.798-2.65 1.398-.148 3.116.024 4.049.122.024.172.049.32.049.491 0 1.252-.663 1.522-1.276 1.522-.491 0-1.227-.099-2.086-.099-.884 0-1.227.246-1.227.54 0 .32.343.442.883.54l1.718.32c1.742.294 2.479 1.3 2.479 2.527m3.092 1.521c0 .761-.295 1.203-1.792 1.203-.196 0-.368-.025-.54-.05V6.22c0-.76.27-1.57 1.767-1.57.196 0 .393.024.565.049zm6.085 3.927c.197.098.59.22 1.105.245.859.025 1.325-.319 1.693-1.08L24 7.913a2.5 2.5 0 0 0-.957-.22c-.589 0-1.399.122-1.914 1.325l-1.497 3.534-2.945-4.81c-.196-.05-.662-.148-1.006-.148-1.03 0-1.62.393-2.233 1.031l-2.871 3.141 2.306 3.632c.418.663.982 1.006 1.89 1.006.589 0 1.104-.147 1.325-.245l-2.773-4.196 1.963-2.086 3.24 5.08Z"/></svg>';
+const DAZN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.774 8.291l.772-2.596.79 2.596zm3.848 2.268l-2.025-6.128c-.045-.135-.097-.224-.154-.266-.059-.041-.152-.063-.28-.063h-1.12a.485.485 0 0 0-.284.068c-.06.045-.11.132-.149.261l-2.045 6.128c-.025.032-.038.096-.038.192 0 .149.09.223.27.223h.84c.076 0 .139-.003.187-.01a.207.207 0 0 0 .116-.048.326.326 0 0 0 .077-.116c.022-.051.046-.119.072-.202l.318-1.071h2.306l.327 1.051c.026.09.051.16.077.213a.395.395 0 0 0 .087.12c.031.028.07.047.114.053h.002c.045.006.103.01.173.01h.897c.18 0 .27-.074.27-.223a.59.59 0 0 0-.005-.09.878.878 0 0 0-.036-.108l.003.006zm-.994 2.467h-.646c-.168 0-.279.024-.333.072-.055.049-.082.147-.082.295v3.638l-1.91-3.647c-.076-.155-.152-.253-.226-.295-.074-.041-.204-.063-.39-.063h-.599c-.167 0-.278.025-.332.073-.055.048-.082.147-.082.294v6.138c0 .148.025.246.077.294.052.048.16.072.328.072h.656c.167 0 .278-.024.332-.072.055-.048.082-.146.082-.294v-3.648l1.91 3.657c.077.155.152.253.227.295.073.042.204.062.39.062h.598c.167 0 .278-.024.333-.072.054-.048.082-.146.082-.294v-6.138c0-.148-.028-.246-.082-.294-.055-.048-.166-.073-.333-.073zm3.203-.581l1.665 1.665v8.385H1.505V14.11l1.663-1.664a.63.63 0 0 0 0-.89L1.504 9.891V1.505h20.991v8.384l-1.665 1.666a.63.63 0 0 0 0 .89zM24 0H0v10.613L1.387 12 0 13.387V24h24V13.387L22.613 12 24 10.613zM10.67 18.469H7.96l2.855-4.014a.67.67 0 0 0 .087-.155.425.425 0 0 0 .019-.135v-.772c0-.148-.028-.246-.082-.294-.055-.048-.166-.073-.334-.073H6.382c-.149 0-.245.028-.29.082-.045.055-.068.169-.068.343v.58c0 .172.023.287.068.341.045.055.141.083.29.083h2.545L6.11 18.469a.438.438 0 0 0-.107.27v.792c0 .148.027.245.082.294.055.048.167.072.334.072h4.25c.148 0 .245-.027.29-.081.045-.055.068-.17.068-.344v-.579c0-.173-.023-.287-.068-.342-.045-.055-.142-.082-.29-.082zM9.408 8.233c0 .264-.017.484-.052.661-.036.177-.093.32-.174.43a.648.648 0 0 1-.318.231 1.523 1.523 0 0 1-.487.068h-.79v-4.17h.79c.366 0 .63.11.79.324.16.215.241.571.241 1.067v1.389zm1.38-2.789c-.225-.457-.533-.795-.921-1.013-.39-.219-.88-.328-1.47-.328H6.418c-.167 0-.278.024-.333.072-.054.049-.082.147-.082.294v6.138c0 .148.028.246.082.295.055.048.166.072.333.072h2.218c1.048 0 1.765-.447 2.15-1.342.09-.205.153-.413.188-.622a4.91 4.91 0 0 0 .054-.796V6.911c0-.367-.018-.656-.054-.868a2.2 2.2 0 0 0-.193-.612l.006.013z"/></svg>';
+const chLogo = c => /^sky sport/i.test(c) ? `<span class="ch" aria-label="${esc(c)}">${SKY}<b>sport</b></span>`
+  : /^dazn$/i.test(c) ? `<span class="ch dazn" aria-label="DAZN">${DAZN}</span>` : esc(c);
 function tick(){
   const now = new Date();
   $('#clock').textContent = hhmm(now);
@@ -434,7 +481,7 @@ function renderEvents(){
   <button class="ev" data-i="${i}">
     <span class="d"><span>${isLive(e)?'In diretta':dayLabel(e.start)}</span><span>${hhmm(e.start)}</span></span>
     <span class="t"><span>${crest(e.logoH)}${esc(e.home)}</span>${e.away?`<span>${crest(e.logoA)}${esc(e.away)}</span>`:''}</span>
-    <span class="c">${compLogo(e)||`<span class="sw" style="background:${e.c1}"></span>`}${esc(e.comp.split(',')[0].replace(' Christmas Day','').replace(' italiana',''))}, ${esc(e.ch)}</span>
+    <span class="c">${compLogo(e)||`<span class="sw" style="background:${e.c1}"></span>`}${esc(e.comp.split(',')[0].replace(' Christmas Day','').replace(' italiana',''))}${chLogo(e.ch)}</span>
   </button>`).join('');
 }
 renderEvents();
