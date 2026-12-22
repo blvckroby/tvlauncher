@@ -51,6 +51,6 @@ prima di compilare. Senza, lo script ne crea una nuova e per aggiornare l'app su
 ## Scaricarla dalla TV
 Installa Downloader (di AFTVnews), consentigli di installare app sconosciute e apri:
 
-    https://github.com/blvckroby/tvlauncher/releases/latest/download/Lumen.apk
+    https://github.com/blvckroby/tvlauncher/raw/lumen/lumen/Lumen.apk
 
 Font: Inter, licenza SIL Open Font License 1.1.
