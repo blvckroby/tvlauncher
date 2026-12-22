@@ -25,12 +25,13 @@ button:focus{outline:none}
 /* barra in alto */
 header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;align-items:center;justify-content:center;z-index:5}
 .me{position:absolute;right:0;width:72px;height:72px;border-radius:50%;background:var(--glass);display:grid;place-items:center;text-align:center;font-size:30px;font-weight:700;transition:transform .25s var(--ease),background .2s,color .2s}
+#gear{right:88px}#gear svg{width:36px;height:36px}
 .me.f{background:#fff;color:#000;transform:scale(1.1)}
 .seg{display:flex;gap:6px;padding:6px;border-radius:99px;background:var(--glass);backdrop-filter:blur(40px) saturate(1.6)}
 .seg button{height:60px;padding:0 34px;border-radius:99px;font-size:26px;font-weight:560;color:var(--dim);transition:background .25s,color .25s,transform .25s var(--ease)}
 .seg button[aria-selected=true]{background:rgba(255,255,255,.16);color:var(--ink)}
 .seg button.f{background:#fff;color:#000;transform:scale(1.06)}
-.status{position:absolute;right:104px;display:flex;align-items:center;gap:30px;font-size:30px;font-variant-numeric:tabular-nums}
+.status{position:absolute;right:192px;display:flex;align-items:center;gap:30px;font-size:30px;font-variant-numeric:tabular-nums}
 .status .wx{display:flex;align-items:center;gap:12px;color:var(--dim);font-weight:450}
 .status time{font-weight:600}
 
@@ -193,6 +194,7 @@ nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:ce
       </span>
       <time id="clock">17:47</time>
     </div>
+    <button class="me" id="gear" aria-label="Impostazioni di Lumen"></button>
     <button class="me" id="me" aria-label="Profilo"></button>
   </header>
 
@@ -298,7 +300,7 @@ const SERIES = [
 const APPS = [
  ['Netflix','Netflix','#16161a','#ff5a5f'],['YouTube','You<br>Tube','#f5f5f7','#e0201b'],['Prime Video','prime<br>video','#1279d6','#fff'],
  ['DAZN','DAZN','#e9f21d','#000'],['Disney+','Disney+','#102a6b','#fff'],['NOW','NOW','#00555a','#d9fff8'],
- ['RaiPlay','Rai<br>Play','#0061d5','#fff'],['Mediaset Infinity','Infinity','#3b1a78','#fff'],['Spotify','Spotify','#1db954','#05240f'],['Impostazioni','','#55555c','#fff']
+ ['RaiPlay','Rai<br>Play','#0061d5','#fff'],['Mediaset Infinity','Infinity','#3b1a78','#fff'],['Spotify','Spotify','#1db954','#05240f']
 ];
 
 FILMS[0].len = '2 h 49 min'; FILMS[7].len = '1 h 26 min';   // le altre durate arrivano da TMDB
@@ -458,7 +460,8 @@ function showTitle(f){
 }
 
 const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.200"/><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M19.400 4.600l-2.100 2.100M6.700 17.300l-2.100 2.100"/></svg>';
-$('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${a[0]}" style="background:${a[2]};color:${a[3]}">${a[1]||GEAR}<em>${a[0]}</em></button>`).join('');
+$('#gear').innerHTML = GEAR;
+$('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${a[0]}" style="background:${a[2]};color:${a[3]}">${a[1]}<em>${a[0]}</em></button>`).join('');
 
 /* ---------- focus e telecomando ---------- */
 let tab='sport', zone=1, idx=[1,0,0,0], focused=null;
@@ -519,7 +522,7 @@ function activate(el){
   if(el.dataset.tab) return setTab(el.dataset.tab);
   if(el.id==='srcBtn') return openSources();
   if(el.id==='me') return toast('Apro le impostazioni della TV');
-  if(el.classList.contains('app') && APPS[el.dataset.i][0]==='Impostazioni') return openSettings();
+  if(el.id==='gear') return openSettings();
   if(el.classList.contains('app')) return toast('Apro '+APPS[el.dataset.i][0]);
   if(el.classList.contains('it')) return openSheet();
   if(el.classList.contains('ev') || el.id==='hWatch') return toast(`Apro ${shown.ch}: ${shown.name}`);

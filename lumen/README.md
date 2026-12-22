@@ -17,7 +17,7 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 `chrome://inspect` in Chrome sul computer per vedere la pagina e la console.
 
 ## Primo avvio
-- Icona ingranaggio nella barra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
+- Icona ingranaggio in alto a destra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
 - TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Lo sport e il meteo funzionano senza chiavi
   (senza football-data lo sport mostra poche partite). Non serve più avvia.py.

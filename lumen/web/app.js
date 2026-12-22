@@ -12,8 +12,8 @@ function renderDock(){
   // finché non si tocca la barra: le 8 più usate; poi la scelta salvata
   const dockApps = cfg.dock ? cfg.dock.map(p=>ALL.find(a=>a.pkg===p)).filter(Boolean) : ALL.slice(0,8);
   APPS.splice(0, APPS.length, ...dockApps.map(a=>[a.label,'','transparent','#fff',a]),
-    ['Tutte le app','','#3a3a3e','#fff'], ['Impostazioni','','#55555c','#fff']);
-  $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):a[0]==='Impostazioni'?GEAR:GRID}<em>${esc(a[0])}</em></button>`).join('');
+    ['Tutte le app','','#3a3a3e','#fff']);
+  $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
 tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><h3>Tutte le app</h3><p class="tip">Tieni premuto OK su un’app per aggiungerla o toglierla dalla barra</p><div class="grid" id="grid"></div></div>');
 let appSel = 0;
@@ -89,7 +89,7 @@ activate = function(el){
   if(el.classList.contains('app')){
     const a=APPS[el.dataset.i];
     if(a[4]) return run(a[4]);
-    return a[0]==='Impostazioni' ? openSettings() : openApps();
+    return openApps();
   }
   if(el.classList.contains('ev') || el.id==='hWatch') return openByName(shown.ch);
   return baseActivate(el);
