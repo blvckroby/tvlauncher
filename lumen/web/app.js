@@ -106,6 +106,8 @@ $('#bPhone').onclick = ()=>{ $('#pair').textContent = Native.startPairing() || '
 $('#bUsage').onclick = ()=>{ if(Native.hasUsage()) return toast('L’accesso è già attivo'); if(!Native.openSettings('usage')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bHome').onclick = ()=>{ if(!Native.openSettings('home')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bSys').onclick = ()=>Native.openSettings('system');
+const [mainActions, moreActions] = $('#form').querySelectorAll('.actions');
+mainActions.append(...moreActions.children); moreActions.remove(); mainActions.append($('#cancel'));
 const basePanelKey = panelKey;
 panelKey = function(e){
   const k=e.key;
@@ -118,19 +120,50 @@ panelKey = function(e){
     return;
   }
   if(panel!=='settings') return basePanelKey(e);
-  if(k==='Escape'){ e.preventDefault(); return closePanel(); }
-  const f=[...$('#form').querySelectorAll('input,select,button')], at=document.activeElement, i=f.indexOf(at);
-  const side = at?.tagName==='BUTTON' && (k==='ArrowLeft'||k==='ArrowRight');
-  if(k==='ArrowDown'||k==='ArrowUp'||side){
-    e.preventDefault();
-    const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'||k==='ArrowRight'?1:-1)))];
-    f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
-  } else if(k==='Enter' && at?.tagName==='INPUT'){ e.preventDefault(); Native.keyboard(); }
+  const at=document.activeElement, ok=k==='Enter';
+  if(at?.matches('input:not([readonly])')){      // si sta scrivendo: sinistra, destra e Canc restano al campo
+    if(ok||k==='Escape'){ e.preventDefault(); if(!e.repeat) stopEdit(at); return; }
+    if(k!=='ArrowUp' && k!=='ArrowDown') return;
+    stopEdit(at);
+  }
+  if(k==='Escape'||k==='Backspace'){ e.preventDefault(); return closePanel(); }
+  if(k.startsWith('Arrow')){ e.preventDefault(); return move(k.slice(5)); }
+  if(!ok && k!==' ') return;
+  e.preventDefault(); if(e.repeat) return;
+  if(at?.tagName==='INPUT'){ at.readOnly=false; at.blur(); at.focus({preventScroll:true}); Native.keyboard(); }
+  else if(at?.tagName==='SELECT') at.selectedIndex=(at.selectedIndex+1)%at.options.length;      // OK passa alla scelta seguente
+  else at?.click();
 };
+/* la tastiera si apre solo con OK: finché il campo è in sola lettura, passarci sopra non la richiama */
+const fields = () => [...$('#form').querySelectorAll('input,select,button')];
+function pick(el){ fields().forEach(x=>x.classList.remove('f')); el.focus({preventScroll:true}); if(el.matches('.btn')) el.classList.add('f'); }
+function stopEdit(el){ el.readOnly=true; el.blur(); pick(el); }
+// spostamento libero: si va al controllo più vicino nella direzione premuta
+function move(dir){
+  const all=fields(), at=document.activeElement;
+  if(!all.includes(at)) return pick(all[0]);
+  const a=at.getBoundingClientRect(), side=dir==='Left'||dir==='Right', sign=dir==='Right'||dir==='Down'?1:-1;
+  let best, score=Infinity;
+  for(const el of all){
+    const b=el.getBoundingClientRect();
+    const ahead = side ? sign*((b.left+b.right)-(a.left+a.right))/2 : sign*((b.top+b.bottom)-(a.top+a.bottom))/2;
+    const along = side ? (sign>0 ? b.left-a.right : a.left-b.right) : (sign>0 ? b.top-a.bottom : a.top-b.bottom);
+    if(el===at || ahead<=0 || along<-4) continue;
+    const gap = side ? Math.max(0,a.top-b.bottom,b.top-a.bottom) : Math.max(0,a.left-b.right,b.left-a.right);
+    const off = side ? Math.abs(b.top+b.bottom-a.top-a.bottom) : Math.abs(b.left+b.right-a.left-a.right);
+    const n = Math.max(0,along) + gap*4 + off*.1;
+    if(n<score){ score=n; best=el; }
+  }
+  if(best) pick(best);
+}
 const baseClose = closePanel;
 closePanel = function(){ if(panel==='settings'){ Native.stopPairing(); $('#pair').textContent=''; } baseClose(); };
 const baseOpenSettings = openSettings;
-openSettings = function(){ baseOpenSettings(); $('#kCity').value = cfg.city||''; };
+openSettings = function(){
+  $('#form').querySelectorAll('input').forEach(x=>x.readOnly=true);
+  baseOpenSettings(); $('#kCity').value = cfg.city||'';
+  setTimeout(()=>{ if(panel==='settings') pick($('#kName')); }, 90);
+};
 function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){} }
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {

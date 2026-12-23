@@ -11,9 +11,13 @@
 .tile img{width:96px;height:96px}
 .tile span{font-size:20px;font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.f{background:#fff;color:#000;transform:scale(1.08)}
-.tvapp .form{width:1300px;display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
-.tvapp .form .actions,.tvapp .form small,.tvapp .form #pair{grid-column:1/-1;margin:0}
-.tvapp .form .btn{font-size:22px;height:60px;padding:0 28px}
+.tvapp .form{width:1640px;display:grid;grid-template-columns:1fr 1fr 440px;gap:20px 26px;align-content:start}
+.tvapp .form .actions{grid-column:3;grid-row:1/span 4;flex-direction:column;align-self:start;gap:16px;margin:0 0 0 30px}
+.tvapp .form .btn{font-size:23px;height:66px;padding:0 28px;justify-content:center}
+.tvapp .form .btn.f{transform:scale(1.05)}
+.tvapp .form input:not([readonly]){border-color:#30d158}
+.tvapp .form select:focus{background:#fff;color:#000}
+.tvapp .form small,.tvapp .form #pair{grid-column:1/-1;margin:0}
 #pair{font-size:26px;font-weight:650;min-height:34px}
 .tip{font-size:22px;color:var(--dim);margin-top:-24px}
 .tile{position:relative}
