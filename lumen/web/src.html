@@ -741,24 +741,25 @@ async function topTen(kind){
 const LEAGUES = [ // id TheSportsDB, nome, canale, colori, sport
   [4332,'Serie A','DAZN','#0b4fd8','#0a9d58','calcio'],[4328,'Premier League','Sky Sport','#37003c','#c8102e','calcio'],
   [4335,'La Liga','DAZN','#c9a44c','#a50044','calcio'],[4331,'Bundesliga','Sky Sport','#d3010c','#fde100','calcio'],
-  [4334,'Ligue 1','Sky Sport','#091c3e','#2a6df4','calcio'],[4407,'MotoGP','Sky Sport','#d0021b','#3b0a45','motori']
+  [4334,'Ligue 1','Sky Sport','#091c3e','#2a6df4','calcio'],[4407,'MotoGP','Sky Sport','#d0021b','#3b0a45','motori'],
+  [4480,'Champions League','Sky Sport','#0e1e5b','#2a4bd7','calcio'],[4481,'Europa League','Sky Sport','#ff6900','#5a2400','calcio']
 ];
-const FD = {SA:0, PL:1, PD:2, BL1:3, FL1:4};
+const FD = {SA:0, PL:1, PD:2, BL1:3, FL1:4, CL:6};   // l'Europa League non è nel piano gratuito di football-data
 const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/';
 const ev = (L,o) => ({dur:L[5]==='calcio'?115:60, comp:L[1], ch:L[2], c1:L[3], c2:L[4], sport:L[5], away:'', ...o, name:o.away?`${o.home} – ${o.away}`:o.home});
 async function footballData(){
   if(!cfg.fd || location.protocol==='file:') return [];
   const day = n => new Date(Date.now()+n*864e5).toISOString().slice(0,10);
-  const j = await getJSON(`/fd/matches?competitions=SA,PL,PD,BL1,FL1&dateFrom=${day(0)}&dateTo=${day(9)}`, {'X-Auth-Token':cfg.fd});
+  const j = await getJSON(`/fd/matches?competitions=SA,PL,PD,BL1,FL1,CL&dateFrom=${day(0)}&dateTo=${day(9)}`, {'X-Auth-Token':cfg.fd});
   return j.matches.filter(m=>m.status!=='FINISHED' && m.status!=='POSTPONED' && m.homeTeam?.name).map(m=>ev(LEAGUES[FD[m.competition.code]], {
     start:new Date(m.utcDate), home:m.homeTeam.shortName||m.homeTeam.name, away:m.awayTeam.shortName||m.awayTeam.name, logoH:m.homeTeam.crest, logoA:m.awayTeam.crest }));
 }
 async function sportsDb(skipFootball){
   const found = await Promise.all(LEAGUES.filter((L,i)=>!(skipFootball && Object.values(FD).includes(i))).map(async L=>{
     try{
-      const [n, l] = await Promise.all([getJSON(TSDB+'eventsnextleague.php?id='+L[0]), getJSON(TSDB+'lookupleague.php?id='+L[0]).catch(()=>null)]);
+      const n = await getJSON(TSDB+'eventsnextleague.php?id='+L[0]);
       return (n.events||[]).map(x=>ev(L, { start:new Date((x.strTimestamp||`${x.dateEvent}T${x.strTime||'00:00:00'}`).replace(/(Z|\+00:00)?$/,'Z')),
-        home:x.strHomeTeam||x.strEvent, away:x.strAwayTeam||'', logoH:x.strHomeTeamBadge, logoA:x.strAwayTeamBadge, bg:x.strThumb||l?.leagues?.[0]?.strFanart1||'' }));
+        home:x.strHomeTeam||x.strEvent, away:x.strAwayTeam||'', logoH:x.strHomeTeamBadge, logoA:x.strAwayTeamBadge }));
     }catch(_){ return []; }
   }));
   return found.flat();
