@@ -52,7 +52,7 @@
 #menuHead b{font-size:34px}
 #menuHead small{font-size:20px;color:var(--dim)}
 #menuItems{display:flex;flex-direction:column;gap:10px}
-.mi{height:70px;border-radius:22px;background:rgba(255,255,255,.08);font-size:25px;font-weight:600;transition:transform .18s var(--ease),background .18s,color .18s}
+.mi{display:flex;align-items:center;justify-content:center;flex:none;padding:0 24px;height:70px;border-radius:22px;background:rgba(255,255,255,.08);font-size:25px;font-weight:600;transition:transform .18s var(--ease),background .18s,color .18s}
 .mi[data-do=remove]{color:#ff6961}
 .mi.f{background:#fff;color:#000;transform:scale(1.04)}
 .mi[data-do=remove].f{background:#ff453a;color:#fff}
