@@ -100,7 +100,7 @@ const rm=$('#hRemind'); rm.style.display='none'; tv.append(rm);      // i promem
 /* ---------- impostazioni ---------- */
 $('#kProv').closest('label').insertAdjacentHTML('beforebegin','<label>Città per il meteo<input type="text" id="kCity"></label>');
 $('#form .actions').insertAdjacentHTML('afterend',`<div class="actions">
-  <button class="btn" type="button" id="bPhone">Scrivi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
+  <button class="btn" type="button" id="bPhone">Foto e chiavi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
   <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div><p id="pair"></p>`);
 $('#bPhone').onclick = ()=>{ $('#pair').textContent = Native.startPairing() || 'La TV non è collegata alla rete'; };
 $('#bUsage').onclick = ()=>{ if(Native.hasUsage()) return toast('L’accesso è già attivo'); if(!Native.openSettings('usage')) toast('Menu non disponibile: vedi LEGGIMI'); };
@@ -168,7 +168,7 @@ function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {
   for(const k of ['tmdb','omdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
-  save(); showMe(); if(panel) closePanel(); weather(); loadReal(true); loadedAt=Date.now();
+  save(); showMe(); if(panel) closePanel(); if(v.photo) toast('Foto del profilo aggiornata'); weather(); loadReal(true); loadedAt=Date.now();
 };
 
 /* ---------- meteo (Open-Meteo, senza chiave) ---------- */

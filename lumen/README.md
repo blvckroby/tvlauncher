@@ -17,7 +17,7 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 `chrome://inspect` in Chrome sul computer per vedere la pagina e la console.
 
 ## Primo avvio
-- Icona ingranaggio in alto a destra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
+- Icona ingranaggio in alto a destra > "Foto e chiavi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
 - TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Senza OMDb i voti IMDb arrivano da Cinemeta e quelli di
   Rotten Tomatoes e Metacritic da Wikidata, per i titoli che li hanno. Lo sport e il meteo funzionano senza chiavi
@@ -30,7 +30,7 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 - Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
 - In "Tutte le app" tieni premuto OK per aggiungerla o toglierla. Massimo 10.
 
-L'icona in alto a destra apre le impostazioni della TV. Con "Scrivi dal telefono" puoi mandare nome e foto del profilo.
+L'icona in alto a destra apre le impostazioni della TV. Con "Foto e chiavi dal telefono" puoi mandare nome e foto del profilo.
 
 I loghi dei voti vengono da Simple Icons; i marchi restano dei rispettivi proprietari.
 

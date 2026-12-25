@@ -114,10 +114,12 @@ final class Pairing implements Runnable {
 
     // la foto viene ritagliata e rimpicciolita sul telefono prima dell'invio
     private static final String PHOTO = "<p><label>Foto del profilo<br><input type=file accept=image/* id=f></label></p>"
+            + "<p id=m></p><img id=v hidden style='width:96px;height:96px;border-radius:50%'>"
             + "<input type=hidden name=photo id=p><script>f.onchange=function(){var i=new Image;i.onload=function(){"
             + "var c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=192;"
-            + "c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);p.value=c.toDataURL('image/jpeg',.85)};"
-            + "i.src=URL.createObjectURL(f.files[0])}</script>";
+            + "c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);p.value=c.toDataURL('image/jpeg',.85);v.src=p.value;v.hidden=false;m.textContent='Foto pronta: premi Invia alla TV'};"
+            + "p.value='';v.hidden=true;m.textContent='Preparo la foto...';"
+            + "i.onerror=function(){m.textContent='Formato non leggibile: scegli un JPG o uno screenshot'};i.src=URL.createObjectURL(f.files[0])}</script>";
 
     private static String field(String name, String label) {
         return "<p><label>" + label + "<br><input name=" + name + " autocomplete=off autocapitalize=off "
