@@ -99,7 +99,7 @@ final class Pairing implements Runnable {
         String page = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                 + "<title>Lumen</title><body style='font:17px sans-serif;max-width:420px;margin:24px auto;padding:0 16px'>"
                 + "<h2>Lumen</h2><p><b>" + message + "</b></p><form method=post>"
-                + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)")
+                + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)") + field("mdb", "Chiave MDBList (tutti i voti)")
                 + field("fd", "Chiave football-data.org (facoltativa)") + field("city", "Città per il meteo")
                 + field("name", "Il tuo nome") + PHOTO
                 + "<button style='font-size:17px;padding:12px 20px'>Invia alla TV</button></form>";

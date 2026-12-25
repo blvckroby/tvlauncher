@@ -108,6 +108,9 @@ $('#bHome').onclick = ()=>{ if(!Native.openSettings('home')) toast('Menu non dis
 $('#bSys').onclick = ()=>Native.openSettings('system');
 const [mainActions, moreActions] = $('#form').querySelectorAll('.actions');
 mainActions.append(...moreActions.children); moreActions.remove(); mainActions.append($('#cancel'));
+const ICONS = {save:'M5 12.500l4.500 4.500L19 7.500', bPhone:'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
+  bUsage:'M5 20v-7M12 20V5M19 20v-10', bHome:'M4 11l8-7 8 7M6 10v10h12V10', bSys:'M3 5h18v12H3zM8 21h8', cancel:'M6 6l12 12M18 6L6 18'};
+for(const [id,d] of Object.entries(ICONS)) $('#'+id).insertAdjacentHTML('afterbegin',`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
 const basePanelKey = panelKey;
 panelKey = function(e){
   const k=e.key;
@@ -167,7 +170,7 @@ openSettings = function(){
 function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){} }
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {
-  for(const k of ['tmdb','omdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
+  for(const k of ['tmdb','omdb','mdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
   save(); showMe(); if(panel) closePanel(); if(v.photo) toast('Foto del profilo aggiornata'); weather(); loadReal(true); loadedAt=Date.now();
 };
 

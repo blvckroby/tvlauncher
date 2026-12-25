@@ -82,6 +82,8 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 /* film e serie */
 .info{position:absolute;left:80px;right:80px;top:0;height:350px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:30px}
 .info>h1,.info>.m,.info>.chips{max-width:820px;flex:none}
+.info>h1{margin-bottom:22px}
+.info>.chips{max-width:870px}
 .info>.m{overflow:hidden}
 .info h1{height:80px;display:flex;align-items:flex-end;font-size:60px;line-height:1.15;font-weight:720;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .info .logo{display:block;max-height:80px;max-width:520px;object-fit:contain;object-position:left bottom}
@@ -109,7 +111,7 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .it.f .poster{box-shadow:0 0 0 4px #fff,0 24px 44px rgba(0,0,0,.75)}
 .it.f .num{color:#f5f5f7;-webkit-text-stroke-color:#f5f5f7}
 
-.poster{flex:none}
+.poster{flex:none;transition:width .26s cubic-bezier(.33,1,.68,1)}
 .poster .wide{position:absolute;inset:0;opacity:0;background:#111}
 .poster .wide::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0) 55%)}
 .poster .wide img.cover{object-position:center}
@@ -122,14 +124,14 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .row .track::after{content:'';flex:0 0 1300px}
 .track.still{scroll-behavior:auto}.track.still .poster,.track.still .it{transition:none}
 
-.chips{display:flex;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.14);font-size:20px;font-weight:700;color:var(--ink)}
 .chip svg{width:30px;height:30px}
 .card .chips{margin-top:18px}
 .card .m{margin-top:22px}
 .card #sPeople{font-size:22px;margin-top:12px}
 .card #sPeople:empty{display:none}
-.poster .wide{transition:opacity .25s ease}
+.poster .wide{transition:opacity .26s ease}
 
 /* dock */
 nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;z-index:5;pointer-events:none}
@@ -242,6 +244,7 @@ nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:ce
       <label>Il tuo nome<input type="text" id="kName" maxlength="30"></label>
       <label>Chiave TMDB (API key o token di lettura)<input type="password" id="kTmdb"></label>
       <label>Chiave OMDb, per i voti IMDb, Rotten Tomatoes e Metacritic<input type="password" id="kOmdb"></label>
+      <label>Chiave MDBList, per tutti i voti (gratis su mdblist.com)<input type="password" id="kMdb"></label>
       <label>Chiave football-data.org, facoltativa (serve avvia.py)<input type="password" id="kFd"></label>
       <label>Top 10<select id="kProv"><option value="">Tutte le piattaforme in Italia</option><option value="8">Solo Netflix</option><option value="119">Solo Prime Video</option><option value="337">Solo Disney+</option></select></label>
       <div class="actions"><button class="btn" type="submit" id="save">Salva e aggiorna</button><button class="btn" type="button" id="cancel">Chiudi</button></div>
@@ -369,7 +372,7 @@ function setBg(key, html, soft){
 // scorrimento con la stessa curva e durata dell'allargamento delle card
 function glide(tr, to){
   cancelAnimationFrame(tr.raf); const from=tr.scrollLeft, t0=performance.now(); tr.to=to;
-  const step = now => { const k = calm?1:Math.min(1,(now-t0)/320); tr.scrollLeft = from+(to-from)*(1-Math.pow(1-k,3)); if(k<1) tr.raf=requestAnimationFrame(step); else tr.to=null; };
+  const step = now => { const k = calm?1:Math.min(1,(now-t0)/260); tr.scrollLeft = from+(to-from)*(1-Math.pow(1-k,3)); if(k<1) tr.raf=requestAnimationFrame(step); else tr.to=null; };
   tr.raf = requestAnimationFrame(step);
 }
 const stopGlide = tr => { cancelAnimationFrame(tr.raf); tr.to=null; };
@@ -517,7 +520,10 @@ function focus(z, i){
   const el=list[i], tr=el.closest('.track');
   focused?.classList.remove('f');
   let l, w;
-  if(tr){ // misura la posizione a card già allargata, poi anima
+  if(el.classList.contains('it')){ // posizione finale calcolata come se le card prima fossero tutte strette
+    const before=[...tr.children].slice(0,i).reduce((s,c)=>s+c.querySelector('.poster').offsetWidth-148, 0);
+    l=el.offsetLeft-before; w=el.offsetWidth-el.querySelector('.poster').offsetWidth+370;
+  } else if(tr){ // misura la posizione a card già allargata, poi anima
     const at=tr.scrollLeft; tr.classList.add('still'); el.classList.add('f');
     l=el.offsetLeft; w=el.offsetWidth; el.classList.remove('f'); tr.scrollLeft=at; void tr.offsetWidth; tr.classList.remove('still');
   }
@@ -625,7 +631,7 @@ function closePanel(){ $('#'+panel).classList.remove('on'); panel=null; document
 function inFocus(i){ const n=Math.ceil(INPUTS.length/2); $('#inputs').style.maxWidth = INPUTS.length>4 ? `${n*296-26}px` : ''; inSel=Math.max(0,Math.min(INPUTS.length-1,i)); [...$('#inputs').children].forEach((b,n)=>b.classList.toggle('f',n===inSel)); }
 function openSources(){ openPanel('sources'); inFocus(0); }
 function pickInput(i){ const x=INPUTS[i]; closePanel(); toast(x[2]?`Passo a ${x[0]}, ${x[1]}`:`${x[0]}: nessun segnale`); }
-function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kOmdb').value=cfg.omdb; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; setTimeout(()=>$('#kTmdb').focus(),60); }
+function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kOmdb').value=cfg.omdb; $('#kMdb').value=cfg.mdb||''; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; setTimeout(()=>$('#kTmdb').focus(),60); }
 function panelKey(e){
   const k=e.key;
   if(k==='Escape' || (k==='Backspace' && panel==='sources')){ e.preventDefault(); return closePanel(); }
@@ -638,7 +644,7 @@ function panelKey(e){
   }
   if(k==='ArrowDown'||k==='ArrowUp'){
     e.preventDefault();
-    const f=[$('#kName'),$('#kTmdb'),$('#kOmdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
+    const f=[$('#kName'),$('#kTmdb'),$('#kOmdb'),$('#kMdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
     const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'?1:-1)))];
     f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
   }
@@ -653,7 +659,7 @@ const cfg = {tmdb:'',omdb:'',fd:'',prov:''};
 try{ Object.assign(cfg, JSON.parse(localStorage.getItem('lumen')||'{}')); }catch(_){}
 $('#form').addEventListener('submit', e=>{
   e.preventDefault();
-  cfg.tmdb=$('#kTmdb').value.trim(); cfg.omdb=$('#kOmdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); showMe();
+  cfg.tmdb=$('#kTmdb').value.trim(); cfg.omdb=$('#kOmdb').value.trim(); cfg.mdb=$('#kMdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); showMe();
   try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){}
   closePanel(); loadReal(true);
 });
@@ -684,6 +690,10 @@ async function ratings(d){
 const CLOCK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.800 2.200"/></svg>';
 const clock = f => `<span class="len">${CLOCK}${esc(f.len||'–')}</span>`;
 const BRANDS = {
+  'Trakt':'<svg viewBox="0 0 24 24" fill="#ed1c24" aria-hidden="true"><path d="M12 24C5.385 24 0 18.615 0 12S5.385 0 12 0s12 5.385 12 12-5.385 12-12 12zm0-22.789C6.05 1.211 1.211 6.05 1.211 12S6.05 22.79 12 22.79 22.79 17.95 22.79 12 17.95 1.211 12 1.211zm-7.11 17.32c1.756 1.92 4.294 3.113 7.11 3.113 1.439 0 2.801-.313 4.027-.876l-6.697-6.68-4.44 4.443zm14.288-.067c1.541-1.71 2.484-3.99 2.484-6.466 0-3.885-2.287-7.215-5.568-8.76l-6.089 6.076 9.164 9.15h.009zm-9.877-8.429L4.227 15.09l-.679-.68 5.337-5.336 6.23-6.225c-.978-.328-2.02-.509-3.115-.509C6.663 2.337 2.337 6.663 2.337 12c0 2.172.713 4.178 1.939 5.801l5.056-5.055.359.329 7.245 7.245c.15-.082.285-.164.42-.266L9.33 12.05l-4.854 4.855-.679-.679 5.535-5.535.359.331 8.46 8.437c.135-.1.255-.215.375-.316L9.39 10.027l-.083.015-.006-.007zm3.047 1.028l-.678-.676 4.788-4.79.679.689-4.789 4.785v-.008zm4.542-6.578l-5.52 5.52-.68-.679 5.521-5.52.679.684v-.005z"/></svg>',
+  'Letterboxd':'<svg viewBox="0 0 24 24" fill="#00e054" aria-hidden="true"><path d="M8.224 14.352a4.447 4.447 0 0 1-3.775 2.092C1.992 16.444 0 14.454 0 12s1.992-4.444 4.45-4.444c1.592 0 2.988.836 3.774 2.092-.427.682-.673 1.488-.673 2.352s.246 1.67.673 2.352zM15.101 12c0-.864.247-1.67.674-2.352-.786-1.256-2.183-2.092-3.775-2.092s-2.989.836-3.775 2.092c.427.682.674 1.488.674 2.352s-.247 1.67-.674 2.352c.786 1.256 2.183 2.092 3.775 2.092s2.989-.836 3.775-2.092A4.42 4.42 0 0 1 15.1 12zm4.45-4.444a4.447 4.447 0 0 0-3.775 2.092c.427.682.673 1.488.673 2.352s-.246 1.67-.673 2.352a4.447 4.447 0 0 0 3.775 2.092C22.008 16.444 24 14.454 24 12s-1.992-4.444-4.45-4.444z"/></svg>',
+  'Pubblico':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fa320a" d="M5 10h14l-2 12H7Z"/><path stroke="#fff" stroke-width="2" d="M9.5 11l.7 10M14.5 11l-.7 10"/><g fill="#ffd54a"><circle cx="7" cy="8" r="3"/><circle cx="12" cy="6" r="3.6"/><circle cx="17" cy="8" r="3"/></g></svg>',
+  'Roger Ebert':'<svg viewBox="0 0 24 24" fill="#f5f5f7" aria-hidden="true"><path d="M2 10h4v11H2zM8 21V10l5-8c2 0 3 1.5 2.5 3.5L14.500 9H20c1.500 0 2.500 1.400 2 3l-2.500 8c-.3.700-1 1-1.700 1Z"/></svg>',
   'IMDb':'<svg viewBox="0 0 24 24" fill="#f5c518" aria-hidden="true"><path d="M22.3781 0H1.6218C.7411.0583.0587.7437.0018 1.5953l-.001 20.783c.0585.8761.7125 1.543 1.5559 1.6191A.337.337 0 0 0 1.6016 24h20.7971a.4579.4579 0 0 0 .0437-.002c.8727-.0768 1.5568-.8271 1.5568-1.7085V1.7098c0-.8914-.696-1.6416-1.584-1.7078A.3294.3294 0 0 0 22.3781 0zm0 .496a1.2144 1.2144 0 0 1 1.1252 1.2139v20.5797c0 .6377-.4875 1.1602-1.1045 1.2145H1.6016c-.5967-.0543-1.0645-.5297-1.1053-1.1258V1.6284C.5371 1.0185 1.0184.5364 1.6217.496h20.7564zM4.7954 8.2603v7.3636H2.8899V8.2603h1.9055zm6.5367 0v7.3636H9.6707v-4.9704l-.6711 4.9704H7.813l-.6986-4.8618-.0066 4.8618h-1.668V8.2603h2.468c.0748.4476.1492.9694.2307 1.5734l.2712 1.8713.4407-3.4447h2.4817zm2.9772 1.3289c.0742.0404.122.108.1417.2034.0279.0953.0345.3118.0345.6442v2.8548c0 .4881-.0345.7867-.0955.8954-.0609.1152-.2304.1695-.5018.1695V9.5211c.204 0 .3457.0205.4211.0681zm-.0211 6.0347c.4543 0 .8006-.0265 1.0245-.0742.2304-.0477.4204-.1357.5694-.2648.1556-.1218.2642-.298.3251-.5219.0611-.2238.1021-.6648.1021-1.3224v-2.5832c0-.6986-.0271-1.1668-.0742-1.4039-.041-.237-.1431-.4543-.3126-.6437-.1695-.1973-.4198-.3324-.7456-.421-.3191-.0808-.8542-.1285-1.7694-.1285h-1.4244v7.3636h2.3051zm5.14-1.7827c0 .3523-.0199.5762-.0544.6708-.033.0947-.1894.1424-.3046.1424-.1086 0-.19-.0477-.2238-.1351-.041-.0887-.0609-.2986-.0609-.6238v-1.9469c0-.3324.0199-.5423.0543-.6237.0338-.0808.1086-.122.2171-.122.1153 0 .2709.0412.3114.1425.041.0947.0609.2986.0609.6032v1.8926zm-2.4747-5.5809v7.3636h1.7157l.1152-.4675c.1556.1894.3251.3324.5152.4271.1828.0881.4608.1357.678.1357.3047 0 .5629-.0748.7802-.237.2165-.1562.3589-.3462.4198-.5628.0543-.2173.0887-.543.0887-.9841v-2.0675c0-.4409-.0139-.7324-.0344-.8681-.0199-.1357-.0742-.2781-.1695-.4204-.1021-.1425-.2437-.251-.4272-.3325-.1834-.0742-.3999-.1152-.6576-.1152-.2172 0-.4952.0477-.6846.1285-.1835.0887-.353.2238-.5086.4007V8.2603h-1.8309z"/></svg>',
   'Rotten Tomatoes':'<svg viewBox="0 0 24 24" fill="#fa320a" aria-hidden="true"><path d="M5.866 0L4.335 1.262l2.082 1.8c-2.629-.989-4.842 1.4-5.012 2.338 1.384-.323 2.24-.422 3.344-.335-7.042 4.634-4.978 13.148-1.434 16.094 5.784 4.612 13.77 3.202 17.91-1.316C27.26 13.363 22.993.65 10.86 2.766c.107-1.17.633-1.503 1.243-1.602-.89-1.493-3.67-.734-4.556 1.374C7.52 2.602 5.866 0 5.866 0zM4.422 7.217H6.9c2.673 0 2.898.012 3.55.202 1.06.307 1.868.973 2.313 1.904.05.106.092.206.13.305l7.623.008.027 2.912-2.745-.024v7.549l-2.982-.016v-7.522l-2.127.016a2.92 2.92 0 0 1-1.056 1.134c-.287.176-.3.19-.254.264.127.2 2.125 3.642 2.125 3.659l-3.39.019-2.013-3.376c-.034-.047-.122-.068-.344-.084l-.297-.02.037 3.48-3.075-.038zm3.016 2.288l.024.338c.014.186.024.729.024 1.206v.867l.582-.025c.32-.013.695-.049.833-.078.694-.146 1.048-.478 1.087-1.018.027-.378-.063-.636-.303-.87-.318-.309-.761-.416-1.733-.418Z"/></svg>',
   'Metacritic':'<svg viewBox="0 0 24 24" fill="#ffcc34" aria-hidden="true"><path d="M11.99 0A12 12 0 1 0 24 12v-.014A12 12 0 0 0 11.99 0Zm-.055 2.564a9.399 9.399 0 0 1 9.407 9.389v.01a9.399 9.399 0 1 1-9.408-9.399Zm-1.61 17.198 2.046-2.046-3.94-3.94c-.165-.166-.345-.373-.442-.608-.221-.47-.318-1.203.221-1.742.664-.664 1.548-.387 2.406.47l3.788 3.788 2.046-2.046-3.954-3.954a2.48 2.48 0 0 1-.456-.622c-.263-.539-.25-1.216.235-1.7.677-.678 1.562-.429 2.544.553l3.677 3.677 2.046-2.046-3.982-3.982c-2.018-2.018-3.912-1.949-5.212-.65-.498.499-.802 1.024-.954 1.618a4.026 4.026 0 0 0-.055 1.686l-.027.028c-.996-.414-2.13-.166-3 .705-1.162 1.161-1.12 2.392-.982 3.11l-.042.043-1.009-.816-1.77 1.77a64.1 64.1 0 0 1 2.213 2.1z"/></svg>',
@@ -691,10 +701,36 @@ const BRANDS = {
 };
 const chips = f => (f.ratings || [['IMDb','–'],['Rotten Tomatoes','–'],['Metacritic','–']]).map(x=>`<span class="chip" aria-label="${esc(x[0])} ${esc(x[1])}">${BRANDS[x[0]]||''}${esc(x[1])}</span>`).join('');
 const hm = m => m<60 ? m+' min' : `${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`;
-// senza chiave OMDb: IMDb da Cinemeta, Rotten Tomatoes e Metacritic da Wikidata (non tutti i titoli li hanno)
+const ORDER = ['IMDb','Rotten Tomatoes','Pubblico','Metacritic','Trakt','Letterboxd','Roger Ebert','TMDB'];
+function addRatings(f, more){      // aggiunge quelli che mancano, nell'ordine fisso
+  const have = new Map(f.ratings);
+  for(const [k,v] of more) if(v && !have.has(k)) have.set(k,v);
+  f.ratings = ORDER.filter(k=>have.has(k)).map(k=>[k,have.get(k)]);
+}
+// MDBList: fonte -> [nome, formato]. Le risposte restano in memoria un giorno (il piano gratuito ha un limite giornaliero)
+const dec = v => String(v).replace('.',','), pct = v => Math.round(v)+'%';
+const MDB = {imdb:['IMDb',v=>Number(v).toFixed(1).replace('.',',')], tomatoes:['Rotten Tomatoes',pct], popcorn:['Pubblico',pct], tomatoesaudience:['Pubblico',pct],
+  metacritic:['Metacritic',v=>String(Math.round(v))], trakt:['Trakt',pct], letterboxd:['Letterboxd',dec], rogerebert:['Roger Ebert',dec]};
+async function mdblist(list){
+  let kept = {}; try{ kept = JSON.parse(localStorage.getItem('mdb')||'{}'); }catch(_){}
+  const now = Date.now(), fresh = {};
+  await Promise.all(list.filter(f=>f.id).map(async f=>{
+    const key = (f.kind==='tv'?'show':'movie')+'/'+f.id;
+    let hit = kept[key];
+    if(!hit || now-hit.at > 864e5){
+      const j = await getJSON(`/mdb/${key}?apikey=${encodeURIComponent(cfg.mdb)}`).catch(()=>null);
+      if(!j?.ratings) return;
+      hit = {at:now, r:j.ratings.filter(x=>MDB[x.source] && x.value>0).map(x=>[MDB[x.source][0], MDB[x.source][1](x.value)])};
+    }
+    fresh[key] = hit; addRatings(f, hit.r);
+  }));
+  try{ localStorage.setItem('mdb', JSON.stringify(fresh)); }catch(_){}
+}
+// senza chiavi: IMDb da Cinemeta, Rotten Tomatoes e Metacritic da Wikidata (non tutti i titoli li hanno)
 const REVIEWERS = {Q105584:'Rotten Tomatoes', Q150248:'Metacritic'};
 async function moreRatings(list){
-  const items = list.filter(f=>/^tt\d+$/.test(f.imdb||''));
+  if(cfg.mdb){ await mdblist(list); $('#iRate').innerHTML = chips(title); }
+  const items = list.filter(f=>/^tt\d+$/.test(f.imdb||'') && ['IMDb','Rotten Tomatoes','Metacritic'].some(k=>!f.ratings.some(r=>r[0]===k)));
   if(!items.length) return;
   const query = `SELECT ?id ?by ?score WHERE { VALUES ?id {${items.map(f=>`"${f.imdb}"`).join(' ')}} ?t wdt:P345 ?id; p:P444 ?s. ?s ps:P444 ?score; pq:P447 ?by. }`;
   const [wd, imdb] = await Promise.all([
@@ -702,15 +738,14 @@ async function moreRatings(list){
     Promise.all(items.map(f=>getJSON(`https://v3-cinemeta.strem.io/meta/${f.kind==='tv'?'series':'movie'}/${f.imdb}.json`).then(j=>j.meta?.imdbRating).catch(()=>null)))
   ]);
   items.forEach((f,i)=>{
-    const have = new Map(f.ratings), add = (k,v)=>{ if(v && !have.has(k)) have.set(k,v); };
-    add('IMDb', Number(imdb[i])>0 ? Number(imdb[i]).toFixed(1).replace('.',',') : '');
+    const more = [['IMDb', Number(imdb[i])>0 ? Number(imdb[i]).toFixed(1).replace('.',',') : '']];
     for(const b of wd?.results?.bindings || []){
       if(b.id.value!==f.imdb) continue;
       const who = REVIEWERS[b.by.value.split('/').pop()], v = b.score.value;
-      if(who==='Rotten Tomatoes' && /^\d+\s?%$/.test(v)) add(who, v);
-      if(who==='Metacritic' && /^\d+(\/100)?$/.test(v)) add(who, v.split('/')[0]);
+      if(who==='Rotten Tomatoes' && /^\d+\s?%$/.test(v)) more.push([who, v]);
+      if(who==='Metacritic' && /^\d+(\/100)?$/.test(v)) more.push([who, v.split('/')[0]]);
     }
-    f.ratings = ['IMDb','Rotten Tomatoes','Metacritic','TMDB'].filter(k=>have.has(k)).map(k=>[k,have.get(k)]);
+    addRatings(f, more);
   });
   $('#iRate').innerHTML = chips(title);
 }
@@ -740,7 +775,7 @@ async function topTen(kind){
       const logo = d.images?.logos?.find(l=>l.iso_639_1==='it') || d.images?.logos?.find(l=>l.iso_639_1==='en');
       f.logo = IMG('w500', logo?.file_path);
       f.ratings = await ratings(d);
-      f.imdb = d.imdb_id || d.external_ids?.imdb_id; f.kind = kind;
+      f.imdb = d.imdb_id || d.external_ids?.imdb_id; f.kind = kind; f.id = d.id;
       const age = d.release_dates?.results?.find(x=>x.iso_3166_1==='IT')?.release_dates?.find(x=>x.certification)?.certification
                || d.content_ratings?.results?.find(x=>x.iso_3166_1==='IT')?.rating;
       if(age) f[1] += `, ${/^\d+$/.test(age)?age+'+':age}`;

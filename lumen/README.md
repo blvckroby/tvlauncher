@@ -16,6 +16,9 @@ Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora sta
 Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata via adb, apri
 `chrome://inspect` in Chrome sul computer per vedere la pagina e la console.
 
+## Tutti i voti
+Crea una chiave gratuita su mdblist.com e mandala con "Foto e chiavi dal telefono".
+
 ## Primo avvio
 - Icona ingranaggio in alto a destra > "Foto e chiavi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.

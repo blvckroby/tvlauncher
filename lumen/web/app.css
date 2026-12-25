@@ -12,9 +12,12 @@
 .tile span{font-size:20px;font-weight:600;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile.f{background:#fff;color:#000;transform:scale(1.08)}
 .tvapp .form{width:1640px;display:grid;grid-template-columns:1fr 1fr 440px;gap:20px 26px;align-content:start}
-.tvapp .form .actions{grid-column:3;grid-row:1/span 4;flex-direction:column;align-self:start;gap:16px;margin:0 0 0 30px}
-.tvapp .form .btn{font-size:23px;height:66px;padding:0 28px;justify-content:center}
-.tvapp .form .btn.f{transform:scale(1.05)}
+.tvapp .form .actions{grid-column:3;grid-row:1/span 4;flex-direction:column;align-self:start;gap:6px;margin:0 0 0 24px;padding:14px;border-radius:34px;background:rgba(255,255,255,.07)}
+.tvapp .form .actions .btn{width:100%;height:68px;padding:0 24px;border-radius:22px;justify-content:flex-start;gap:18px;font-size:23px;backdrop-filter:none;box-shadow:none;transform:none;transition:background .18s,color .18s,transform .18s var(--ease)}
+.tvapp .form .actions .btn:not(.f){background:transparent}
+.tvapp .form .actions #save:not(.f){background:#1553e6}
+.tvapp .form .actions #cancel{margin-top:14px;color:var(--dim)}
+.tvapp .form .actions .btn.f{background:#fff;color:#000;transform:scale(1.04)}
 .tvapp .form input:not([readonly]){border-color:#30d158}
 .tvapp .form select:focus{background:#fff;color:#000}
 .tvapp .form small,.tvapp .form #pair{grid-column:1/-1;margin:0}
