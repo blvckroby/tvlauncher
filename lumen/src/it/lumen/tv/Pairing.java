@@ -74,7 +74,7 @@ final class Pairing implements Runnable {
             if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
         String message = "";
         boolean done = false;
-        if (post && length > 0 && length < 4096) {
+        if (post && length > 0 && length < 300000      // c'è posto per la foto del profilo) {
             byte[] body = new byte[length];
             for (int n = 0; n < length; ) {
                 int r = in.read(body, n, length - n);
@@ -98,9 +98,10 @@ final class Pairing implements Runnable {
         }
         String page = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                 + "<title>Lumen</title><body style='font:17px sans-serif;max-width:420px;margin:24px auto;padding:0 16px'>"
-                + "<h2>Chiavi per Lumen</h2><p><b>" + message + "</b></p><form method=post>"
+                + "<h2>Lumen</h2><p><b>" + message + "</b></p><form method=post>"
                 + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)")
                 + field("fd", "Chiave football-data.org (facoltativa)") + field("city", "Città per il meteo")
+                + field("name", "Il tuo nome") + PHOTO
                 + "<button style='font-size:17px;padding:12px 20px'>Invia alla TV</button></form>";
         byte[] out = page.getBytes("UTF-8");
         OutputStream o = s.getOutputStream();
@@ -110,6 +111,13 @@ final class Pairing implements Runnable {
         o.flush();
         if (done) close();
     }
+
+    // la foto viene ritagliata e rimpicciolita sul telefono prima dell'invio
+    private static final String PHOTO = "<p><label>Foto del profilo<br><input type=file accept=image/* id=f></label></p>"
+            + "<input type=hidden name=photo id=p><script>f.onchange=function(){var i=new Image;i.onload=function(){"
+            + "var c=document.createElement('canvas'),s=Math.min(i.width,i.height);c.width=c.height=192;"
+            + "c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,192,192);p.value=c.toDataURL('image/jpeg',.85)};"
+            + "i.src=URL.createObjectURL(f.files[0])}</script>";
 
     private static String field(String name, String label) {
         return "<p><label>" + label + "<br><input name=" + name + " autocomplete=off autocapitalize=off "

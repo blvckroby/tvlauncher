@@ -19,7 +19,8 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 ## Primo avvio
 - Icona ingranaggio in alto a destra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
-- TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Lo sport e il meteo funzionano senza chiavi
+- TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Senza OMDb i voti IMDb arrivano da Cinemeta e quelli di
+  Rotten Tomatoes e Metacritic da Wikidata, per i titoli che li hanno. Lo sport e il meteo funzionano senza chiavi
   (senza football-data lo sport mostra poche partite). Non serve più avvia.py.
 - "Ordina per uso": concedi l'accesso ai dati di utilizzo. Se il menu non si apre:
 
@@ -29,7 +30,7 @@ Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata
 - Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
 - In "Tutte le app" tieni premuto OK per aggiungerla o toglierla. Massimo 10.
 
-L'icona in alto a destra apre le impostazioni della TV. Il nome scritto nelle impostazioni di Lumen ne cambia l'iniziale.
+L'icona in alto a destra apre le impostazioni della TV. Con "Scrivi dal telefono" puoi mandare nome e foto del profilo.
 
 I loghi dei voti vengono da Simple Icons; i marchi restano dei rispettivi proprietari.
 

@@ -167,8 +167,8 @@ openSettings = function(){
 function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){} }
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {
-  for(const k of ['tmdb','omdb','fd','city']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
-  save(); if(panel) closePanel(); weather(); loadReal(true); loadedAt=Date.now();
+  for(const k of ['tmdb','omdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
+  save(); showMe(); if(panel) closePanel(); weather(); loadReal(true); loadedAt=Date.now();
 };
 
 /* ---------- meteo (Open-Meteo, senza chiave) ---------- */

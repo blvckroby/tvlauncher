@@ -28,6 +28,7 @@ button:focus{outline:none}
 header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;align-items:center;justify-content:center;z-index:5}
 .me{position:absolute;right:0;width:72px;height:72px;border-radius:50%;background:var(--glass);display:grid;place-items:center;text-align:center;font-size:30px;font-weight:700;transition:transform .25s var(--ease),background .2s,color .2s}
 #gear{right:88px}#gear svg{width:36px;height:36px}
+.me img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .me.f{background:#fff;color:#000;transform:scale(1.1)}
 .seg{display:flex;gap:6px;padding:6px;border-radius:99px;background:var(--glass);backdrop-filter:blur(40px) saturate(1.6)}
 .seg button{height:60px;padding:0 34px;border-radius:99px;font-size:26px;font-weight:560;color:var(--dim);transition:background .25s,color .25s,transform .25s var(--ease)}
@@ -100,17 +101,17 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 #cine.low .row.films{opacity:0;pointer-events:none}
 #tv:has(#cine.on) .note{opacity:0}
 .row .track{gap:14px;padding:14px 80px 18px;scroll-padding:0 80px}
-.it{flex:0 0 auto;display:flex;align-items:flex-end;transition:transform .28s var(--ease)}
-.num{font-size:140px;line-height:.74;font-weight:800;letter-spacing:-.06em;padding-right:.06em;color:transparent;-webkit-text-stroke:3px rgba(245,245,247,.34);margin-right:-10px;font-variant-numeric:tabular-nums}
-.poster{width:148px;height:208px;border-radius:16px;overflow:hidden;position:relative;z-index:1;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:box-shadow .3s}
+.it{flex:0 0 auto;display:flex;align-items:flex-end}
+.num{font-size:140px;line-height:.74;font-weight:800;letter-spacing:-.06em;padding-right:.06em;color:#121216;-webkit-text-stroke:6px #66666f;paint-order:stroke fill;margin-right:-10px;font-variant-numeric:tabular-nums}
+.poster{width:148px;height:208px;border-radius:16px;overflow:hidden;position:relative;z-index:1;box-shadow:0 8px 24px rgba(0,0,0,.5);}
 .poster svg{width:100%;height:100%;display:block}
 .poster span{position:absolute;left:12px;right:10px;bottom:11px;font-size:19px;line-height:1.1;font-weight:760;letter-spacing:-.015em;text-shadow:0 2px 10px rgba(0,0,0,.85)}
-.it.f{transform:scale(1.05);position:relative;z-index:3}
+.it.f{position:relative;z-index:3}
 .it.f .poster{box-shadow:0 0 0 4px #fff,0 24px 44px rgba(0,0,0,.75)}
 .it.f .num{color:#f5f5f7;-webkit-text-stroke-color:#f5f5f7}
 
-.poster{flex:none;transition:width .35s var(--ease),box-shadow .3s}
-.poster .wide{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:#111}
+.poster{flex:none}
+.poster .wide{position:absolute;inset:0;opacity:0;background:#111}
 .poster .wide::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0) 55%)}
 .poster .wide img.cover{object-position:center}
 .poster .wide>svg{width:100%;height:100%;filter:brightness(1.5) saturate(1.2)}
@@ -119,7 +120,7 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .it.f .poster{width:370px}
 .it.f .poster .wide{opacity:1}
 .it.f .poster>span:not(.wide){opacity:0}
-.row .track::after{content:'';flex:0 0 240px}
+.row .track::after{content:'';flex:0 0 1300px}
 .track.still{scroll-behavior:auto}.track.still .poster,.track.still .it{transition:none}
 
 .chips{display:flex;gap:10px}
@@ -129,12 +130,7 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .card .m{margin-top:22px}
 .card #sPeople{font-size:22px;margin-top:12px}
 .card #sPeople:empty{display:none}
-.poster{transition:width .32s cubic-bezier(.25,.8,.25,1),box-shadow .4s}
-.it{transition:transform .32s cubic-bezier(.25,.8,.25,1)}
-.num{transition:color .4s,-webkit-text-stroke-color .4s}
-.poster>span{transition:opacity .3s}
-.poster .wide{transition:opacity .45s ease}
-.it.f .poster .wide{transition-delay:.08s}
+.poster .wide{transition:opacity .25s ease}
 
 /* dock */
 nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;z-index:5;pointer-events:none}
@@ -533,7 +529,7 @@ function focus(z, i){
   if(tab==='cine' && (z===1||z===2)) $('#cine').classList.toggle('low', z===2);
   if(tr){ // scorre solo la riga, mai la pagina
     const at = tr.to ?? tr.scrollLeft;
-    if(l-80 < at) glide(tr, Math.max(0,l-80));
+    if(el.classList.contains('it') || l-80 < at) glide(tr, Math.max(0,l-80));
     else if(l+w+80 > at+1920) glide(tr, l+w+80-1920);
   }
   if(tab==='sport'){ if(z===2) showEvent(upcoming[i]); else if(z===1) showEvent(shown); else showEvent(main); }
@@ -698,6 +694,29 @@ const BRANDS = {
 };
 const chips = f => (f.ratings || [['IMDb','–'],['Rotten Tomatoes','–'],['Metacritic','–']]).map(x=>`<span class="chip" aria-label="${esc(x[0])} ${esc(x[1])}">${BRANDS[x[0]]||''}${esc(x[1])}</span>`).join('');
 const hm = m => m<60 ? m+' min' : `${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`;
+// senza chiave OMDb: IMDb da Cinemeta, Rotten Tomatoes e Metacritic da Wikidata (non tutti i titoli li hanno)
+const REVIEWERS = {Q105584:'Rotten Tomatoes', Q150248:'Metacritic'};
+async function moreRatings(list){
+  const items = list.filter(f=>/^tt\d+$/.test(f.imdb||''));
+  if(!items.length) return;
+  const query = `SELECT ?id ?by ?score WHERE { VALUES ?id {${items.map(f=>`"${f.imdb}"`).join(' ')}} ?t wdt:P345 ?id; p:P444 ?s. ?s ps:P444 ?score; pq:P447 ?by. }`;
+  const [wd, imdb] = await Promise.all([
+    getJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(query)).catch(()=>null),
+    Promise.all(items.map(f=>getJSON(`https://v3-cinemeta.strem.io/meta/${f.kind==='tv'?'series':'movie'}/${f.imdb}.json`).then(j=>j.meta?.imdbRating).catch(()=>null)))
+  ]);
+  items.forEach((f,i)=>{
+    const have = new Map(f.ratings), add = (k,v)=>{ if(v && !have.has(k)) have.set(k,v); };
+    add('IMDb', Number(imdb[i])>0 ? Number(imdb[i]).toFixed(1).replace('.',',') : '');
+    for(const b of wd?.results?.bindings || []){
+      if(b.id.value!==f.imdb) continue;
+      const who = REVIEWERS[b.by.value.split('/').pop()], v = b.score.value;
+      if(who==='Rotten Tomatoes' && /^\d+\s?%$/.test(v)) add(who, v);
+      if(who==='Metacritic' && /^\d+(\/100)?$/.test(v)) add(who, v.split('/')[0]);
+    }
+    f.ratings = ['IMDb','Rotten Tomatoes','Metacritic','TMDB'].filter(k=>have.has(k)).map(k=>[k,have.get(k)]);
+  });
+  $('#iRate').innerHTML = chips(title);
+}
 async function topTen(kind){
   const out=[], seen=new Set();
   const keys = d => [d.id, (d.title||d.name||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')];
@@ -724,6 +743,7 @@ async function topTen(kind){
       const logo = d.images?.logos?.find(l=>l.iso_639_1==='it') || d.images?.logos?.find(l=>l.iso_639_1==='en');
       f.logo = IMG('w500', logo?.file_path);
       f.ratings = await ratings(d);
+      f.imdb = d.imdb_id || d.external_ids?.imdb_id; f.kind = kind;
       const age = d.release_dates?.results?.find(x=>x.iso_3166_1==='IT')?.release_dates?.find(x=>x.certification)?.certification
                || d.content_ratings?.results?.find(x=>x.iso_3166_1==='IT')?.rating;
       if(age) f[1] += `, ${/^\d+$/.test(age)?age+'+':age}`;
@@ -789,6 +809,7 @@ async function loadReal(say){
     FILMS.splice(0,FILMS.length,...f); SERIES.splice(0,SERIES.length,...t);
     row($('#films'),FILMS); row($('#series'),SERIES); $('#cine').classList.remove('low'); title=FILMS[0]; idx[1]=tab==='cine'?0:idx[1];
     if(tab==='cine'){ showTitle(title); if((zone===1||zone===2) && !panel) focus(zone,0); }
+    moreRatings([...f, ...t]).catch(()=>{});
     return true;
   }).catch(()=>false));
   const [sport, cine] = await Promise.all(jobs);
@@ -797,7 +818,8 @@ async function loadReal(say){
 }
 
 function showMe(){
-  $('#me').innerHTML = cfg.name ? esc([...cfg.name][0].toUpperCase())
+  $('#me').innerHTML = /^data:image\/jpeg;base64,[\w+\/=]+$/.test(cfg.photo||'') ? `<img src="${cfg.photo}" alt="">`
+    : cfg.name ? esc([...cfg.name][0].toUpperCase())
     : '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>';
 }
 showMe(); showEvent(main); focus(1,0); setInterval(tick,1000); loadReal();
