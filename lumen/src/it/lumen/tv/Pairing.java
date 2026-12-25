@@ -35,11 +35,12 @@ final class Pairing implements Runnable {
         new Thread(this, "pairing").start();
     }
 
+    /** Indirizzo e codice per la TV, in JSON; vuoto se non c'è rete. */
     String describe() throws IOException {
         for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
             for (InetAddress a : Collections.list(n.getInetAddresses()))
                 if (a instanceof Inet4Address && a.isSiteLocalAddress())
-                    return "Dal telefono apri http://" + a.getHostAddress() + ":" + PORT + " e usa il codice " + code;
+                    return "{\"url\":\"http://" + a.getHostAddress() + ":" + PORT + "/\",\"code\":\"" + code + "\"}";
         return "";
     }
 
@@ -68,7 +69,10 @@ final class Pairing implements Runnable {
 
     private void serve(Socket s) throws Exception {
         InputStream in = new BufferedInputStream(s.getInputStream());
-        boolean post = line(in).startsWith("POST ");
+        String first = line(in);
+        boolean post = first.startsWith("POST ");
+        // il QR porta il codice nell'indirizzo, così il telefono lo trova già scritto
+        String given = first.matches("GET /\\?c=\\d{6} .*") ? first.substring(8, 14) : "";
         int length = 0;
         for (String h; !(h = line(in)).isEmpty(); )
             if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
@@ -99,7 +103,7 @@ final class Pairing implements Runnable {
         String page = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                 + "<title>Lumen</title><body style='font:17px sans-serif;max-width:420px;margin:24px auto;padding:0 16px'>"
                 + "<h2>Lumen</h2><p><b>" + message + "</b></p><form method=post>"
-                + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)") + field("mdb", "Chiave MDBList (tutti i voti)")
+                + field("code", "Codice sulla TV").replace("<input ", "<input value='" + given + "' ") + field("tmdb", "Chiave TMDB") + field("mdb", "Chiave MDBList (tutti i voti)")
                 + field("fd", "Chiave football-data.org (facoltativa)") + field("city", "Città per il meteo")
                 + field("name", "Il tuo nome") + PHOTO
                 + "<button style='font-size:17px;padding:12px 20px'>Invia alla TV</button></form>";

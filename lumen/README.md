@@ -22,7 +22,7 @@ Crea una chiave gratuita su mdblist.com e mandala con "Foto e chiavi dal telefon
 ## Primo avvio
 - Icona ingranaggio in alto a destra > "Foto e chiavi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
-- TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Senza OMDb i voti IMDb arrivano da Cinemeta e quelli di
+- TMDB serve per film e serie. football-data.org è facoltativa. Senza chiave MDBList i voti IMDb arrivano da Cinemeta e quelli di
   Rotten Tomatoes e Metacritic da Wikidata, per i titoli che li hanno. Lo sport e il meteo funzionano senza chiavi
   (senza football-data lo sport mostra poche partite). Non serve più avvia.py.
 - "Ordina per uso": concedi l'accesso ai dati di utilizzo. Se il menu non si apre:

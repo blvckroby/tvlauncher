@@ -6,3 +6,4 @@ out/
 *.zip
 assets/index.html
 assets/app.js
+assets/qr.js

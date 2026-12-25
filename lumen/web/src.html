@@ -239,16 +239,15 @@ nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:ce
   </div>
   <div class="panel" id="sources" role="dialog" aria-modal="true" aria-label="Sorgenti"><h3>Sorgenti</h3><div class="inputs" id="inputs"></div></div>
   <div class="panel" id="settings" role="dialog" aria-modal="true" aria-label="Impostazioni">
-    <h3>Profilo e impostazioni</h3>
+    <h3>Impostazioni</h3>
     <form class="form" id="form" autocomplete="off">
       <label>Il tuo nome<input type="text" id="kName" maxlength="30"></label>
-      <label>Chiave TMDB (API key o token di lettura)<input type="password" id="kTmdb"></label>
-      <label>Chiave OMDb, per i voti IMDb, Rotten Tomatoes e Metacritic<input type="password" id="kOmdb"></label>
-      <label>Chiave MDBList, per tutti i voti (gratis su mdblist.com)<input type="password" id="kMdb"></label>
-      <label>Chiave football-data.org, facoltativa (serve avvia.py)<input type="password" id="kFd"></label>
+      <label>Chiave TMDB · film e serie<input type="password" id="kTmdb"></label>
+      <label>Chiave MDBList · voti<input type="password" id="kMdb"></label>
+      <label>Chiave football-data · facoltativa<input type="password" id="kFd"></label>
       <label>Top 10<select id="kProv"><option value="">Tutte le piattaforme in Italia</option><option value="8">Solo Netflix</option><option value="119">Solo Prime Video</option><option value="337">Solo Disney+</option></select></label>
       <div class="actions"><button class="btn" type="submit" id="save">Salva e aggiorna</button><button class="btn" type="button" id="cancel">Chiudi</button></div>
-      <small>Le chiavi restano in questo browser. This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilità in streaming: JustWatch. Voti: OMDb. Sport: TheSportsDB, Jolpica, football-data.org.</small>
+      <small>Le chiavi restano in questo browser. This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilità in streaming: JustWatch. Voti: MDBList, Cinemeta, Wikidata. Sport: TheSportsDB, Jolpica, football-data.org.</small>
     </form>
   </div>
   <div id="toast" role="status"></div>
@@ -631,7 +630,7 @@ function closePanel(){ $('#'+panel).classList.remove('on'); panel=null; document
 function inFocus(i){ const n=Math.ceil(INPUTS.length/2); $('#inputs').style.maxWidth = INPUTS.length>4 ? `${n*296-26}px` : ''; inSel=Math.max(0,Math.min(INPUTS.length-1,i)); [...$('#inputs').children].forEach((b,n)=>b.classList.toggle('f',n===inSel)); }
 function openSources(){ openPanel('sources'); inFocus(0); }
 function pickInput(i){ const x=INPUTS[i]; closePanel(); toast(x[2]?`Passo a ${x[0]}, ${x[1]}`:`${x[0]}: nessun segnale`); }
-function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kOmdb').value=cfg.omdb; $('#kMdb').value=cfg.mdb||''; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; setTimeout(()=>$('#kTmdb').focus(),60); }
+function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kMdb').value=cfg.mdb||''; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; setTimeout(()=>$('#kTmdb').focus(),60); }
 function panelKey(e){
   const k=e.key;
   if(k==='Escape' || (k==='Backspace' && panel==='sources')){ e.preventDefault(); return closePanel(); }
@@ -644,7 +643,7 @@ function panelKey(e){
   }
   if(k==='ArrowDown'||k==='ArrowUp'){
     e.preventDefault();
-    const f=[$('#kName'),$('#kTmdb'),$('#kOmdb'),$('#kMdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
+    const f=[$('#kName'),$('#kTmdb'),$('#kMdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
     const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'?1:-1)))];
     f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
   }
@@ -655,11 +654,11 @@ function esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function crest(u){ return u ? `<img src="${esc(u)}" alt="">` : ''; }
 function cover(u){ return `<img class="cover" src="${esc(u)}" alt="">`; }
 function provider(){ return title.prov || 'Netflix'; }
-const cfg = {tmdb:'',omdb:'',fd:'',prov:''};
+const cfg = {tmdb:'',fd:'',prov:''};
 try{ Object.assign(cfg, JSON.parse(localStorage.getItem('lumen')||'{}')); }catch(_){}
 $('#form').addEventListener('submit', e=>{
   e.preventDefault();
-  cfg.tmdb=$('#kTmdb').value.trim(); cfg.omdb=$('#kOmdb').value.trim(); cfg.mdb=$('#kMdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); showMe();
+  cfg.tmdb=$('#kTmdb').value.trim(); cfg.mdb=$('#kMdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); showMe();
   try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){}
   closePanel(); loadReal(true);
 });
@@ -675,18 +674,8 @@ function tmdb(path, q={}){
   return getJSON(u, h);
 }
 const IMG = (size,p) => p ? `https://image.tmdb.org/t/p/${size}${p}` : '';
-// IMDb, Rotten Tomatoes e Metacritic arrivano da OMDb (chiave facoltativa)
-async function ratings(d){
-  const out=[], id = d.imdb_id || d.external_ids?.imdb_id;
-  if(cfg.omdb && id){
-    const o = await getJSON(`https://www.omdbapi.com/?apikey=${encodeURIComponent(cfg.omdb)}&i=${encodeURIComponent(id)}`).catch(()=>null);
-    if(o?.imdbRating && o.imdbRating!=='N/A') out.push(['IMDb', o.imdbRating.replace('.',',')]);
-    const rt = o?.Ratings?.find(x=>x.Source==='Rotten Tomatoes'); if(rt) out.push(['Rotten Tomatoes', rt.Value]);
-    if(o?.Metascore && o.Metascore!=='N/A') out.push(['Metacritic', o.Metascore]);
-  }
-  if(d.vote_count>0) out.push(['TMDB', d.vote_average.toFixed(1).replace('.',',')]);
-  return out;
-}
+// il voto di TMDB; gli altri li aggiunge poi moreRatings
+const ratings = d => d.vote_count>0 ? [['TMDB', d.vote_average.toFixed(1).replace('.',',')]] : [];
 const CLOCK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M12 6.500V12l3.800 2.200"/></svg>';
 const clock = f => `<span class="len">${CLOCK}${esc(f.len||'–')}</span>`;
 const BRANDS = {
@@ -774,7 +763,7 @@ async function topTen(kind){
       f.prov=prov; f.poster=IMG('w342',d.poster_path); f.back=IMG('w1280',d.backdrop_path);
       const logo = d.images?.logos?.find(l=>l.iso_639_1==='it') || d.images?.logos?.find(l=>l.iso_639_1==='en');
       f.logo = IMG('w500', logo?.file_path);
-      f.ratings = await ratings(d);
+      f.ratings = ratings(d);
       f.imdb = d.imdb_id || d.external_ids?.imdb_id; f.kind = kind; f.id = d.id;
       const age = d.release_dates?.results?.find(x=>x.iso_3166_1==='IT')?.release_dates?.find(x=>x.certification)?.certification
                || d.content_ratings?.results?.find(x=>x.iso_3166_1==='IT')?.rating;

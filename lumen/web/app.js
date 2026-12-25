@@ -101,8 +101,22 @@ const rm=$('#hRemind'); rm.style.display='none'; tv.append(rm);      // i promem
 $('#kProv').closest('label').insertAdjacentHTML('beforebegin','<label>Città per il meteo<input type="text" id="kCity"></label>');
 $('#form .actions').insertAdjacentHTML('afterend',`<div class="actions">
   <button class="btn" type="button" id="bPhone">Foto e chiavi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
-  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div><p id="pair"></p>`);
-$('#bPhone').onclick = ()=>{ $('#pair').textContent = Native.startPairing() || 'La TV non è collegata alla rete'; };
+  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div>`);
+tv.insertAdjacentHTML('beforeend',`<div class="panel" id="qr" role="dialog" aria-modal="true" aria-label="Collega il telefono">
+  <h3>Collega il telefono</h3><p class="tip">Inquadra il codice con la fotocamera. Telefono e TV sulla stessa rete Wi-Fi.</p>
+  <div id="qrImg"></div><div class="qrText"><span id="qrUrl"></span><b id="qrCode"></b></div><p class="tip">Premi Indietro per chiudere</p></div>`);
+const qrOpen = () => $('#qr').classList.contains('on');
+function closeQr(){ $('#qr').classList.remove('on'); Native.stopPairing(); }
+$('#bPhone').onclick = ()=>{
+  const info = Native.startPairing();
+  if(!info) return toast('La TV non è collegata alla rete');
+  const {url, code} = JSON.parse(info);
+  const q = qrcode(0,'M'); q.addData(url+'?c='+code); q.make();
+  $('#qrImg').innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true});
+  $('#qrUrl').textContent = url.replace(/\/$/,''); $('#qrCode').textContent = 'Codice '+code;
+  $('#qr').classList.add('on');
+};
+$('#qr').addEventListener('click', e=>{ e.stopPropagation(); closeQr(); });
 $('#bUsage').onclick = ()=>{ if(Native.hasUsage()) return toast('L’accesso è già attivo'); if(!Native.openSettings('usage')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bHome').onclick = ()=>{ if(!Native.openSettings('home')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bSys').onclick = ()=>Native.openSettings('system');
@@ -124,6 +138,7 @@ panelKey = function(e){
   }
   if(panel!=='settings') return basePanelKey(e);
   const at=document.activeElement, ok=k==='Enter';
+  if(qrOpen()){ e.preventDefault(); if(!e.repeat && (ok||k==='Escape'||k==='Backspace')) closeQr(); return; }
   if(at?.matches('input:not([readonly])')){      // si sta scrivendo: sinistra, destra e Canc restano al campo
     if(ok||k==='Escape'){ e.preventDefault(); if(!e.repeat) stopEdit(at); return; }
     if(k!=='ArrowUp' && k!=='ArrowDown') return;
@@ -160,7 +175,7 @@ function move(dir){
   if(best) pick(best);
 }
 const baseClose = closePanel;
-closePanel = function(){ if(panel==='settings'){ Native.stopPairing(); $('#pair').textContent=''; } baseClose(); };
+closePanel = function(){ if(panel==='settings') closeQr(); baseClose(); };
 const baseOpenSettings = openSettings;
 openSettings = function(){
   $('#form').querySelectorAll('input').forEach(x=>x.readOnly=true);
@@ -170,7 +185,7 @@ openSettings = function(){
 function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){} }
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {
-  for(const k of ['tmdb','omdb','mdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
+  for(const k of ['tmdb','mdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
   save(); showMe(); if(panel) closePanel(); if(v.photo) toast('Foto del profilo aggiornata'); weather(); loadReal(true); loadedAt=Date.now();
 };
 
