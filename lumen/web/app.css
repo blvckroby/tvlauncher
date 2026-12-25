@@ -45,3 +45,14 @@
 #qrImg svg{width:100%;height:100%;display:block}
 .qrText{display:flex;gap:36px;align-items:baseline;font-size:34px}
 .qrText b{font-variant-numeric:tabular-nums}
+.tvapp #appMenu{z-index:10;background:rgba(0,0,0,.72)}
+.menuCard{width:620px;padding:34px;border-radius:44px;background:#17171c;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#menuHead{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:26px;text-align:center}
+#menuHead img{width:110px;height:110px}
+#menuHead b{font-size:34px}
+#menuHead small{font-size:20px;color:var(--dim)}
+#menuItems{display:flex;flex-direction:column;gap:10px}
+.mi{height:70px;border-radius:22px;background:rgba(255,255,255,.08);font-size:25px;font-weight:600;transition:transform .18s var(--ease),background .18s,color .18s}
+.mi[data-do=remove]{color:#ff6961}
+.mi.f{background:#fff;color:#000;transform:scale(1.04)}
+.mi[data-do=remove].f{background:#ff453a;color:#fff}

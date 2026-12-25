@@ -15,7 +15,7 @@ function renderDock(){
     ['Tutte le app','','#3a3a3e','#fff']);
   $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
-tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><div class="appsHead"><h3>Tutte le app <small id="appCount"></small></h3><p class="tip">Tieni premuto OK per aggiungere o togliere dalla barra</p></div><div class="appsView"><div class="grid" id="grid"></div></div></div>');
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><div class="appsHead"><h3>Tutte le app <small id="appCount"></small></h3><p class="tip">Tieni premuto OK per le opzioni</p></div><div class="appsView"><div class="grid" id="grid"></div></div></div>');
 let appSel = 0;
 const COLS = 5;
 function appFocus(i){
@@ -30,6 +30,28 @@ function appFocus(i){
 const tile = (a,i) => `<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">
   <div class="art${a.banner?'':' plain'}"><img src="${esc(a.banner||a.icon)}" alt=""></div><span>${esc(a.label)}</span></button>`;
 function openApps(){ $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; openPanel('apps'); appFocus(0); }
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="appMenu" role="dialog" aria-modal="true" aria-label="Opzioni app"><div class="menuCard"><div id="menuHead"></div><div id="menuItems"></div></div></div>');
+let menuApp = null, menuSel = 0;
+const menuOpen = () => $('#appMenu').classList.contains('on');
+function menuFocus(i){ const c=[...$('#menuItems').children]; menuSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===menuSel)); }
+function openMenu(i){
+  const a=ALL[i]; if(!a) return;
+  menuApp=i;
+  $('#menuHead').innerHTML=`<img src="${esc(a.icon)}" alt=""><b>${esc(a.label)}</b>${a.system?'<small>App di sistema: non si può disinstallare</small>':''}`;
+  const items=[['bar', dockPkgs().includes(a.pkg)?'Togli dalla barra':'Aggiungi alla barra'], ['open','Apri'],
+    a.system?['info','Informazioni app']:['remove','Disinstalla'], ['close','Annulla']];
+  $('#menuItems').innerHTML=items.map(([id,t])=>`<button class="mi" type="button" data-do="${id}">${t}</button>`).join('');
+  $('#appMenu').classList.add('on'); menuFocus(0);
+}
+function closeMenu(){ $('#appMenu').classList.remove('on'); }
+function menuDo(what){
+  const a=ALL[menuApp]; closeMenu();
+  if(what==='bar') toggle(menuApp);
+  else if(what==='open'){ closePanel(); run(a); }
+  else if(what==='remove'){ if(!Native.uninstall(a.pkg)) toast('Non riesco a disinstallare '+a.label); }
+  else if(what==='info'){ if(!Native.appInfo(a.pkg)) toast('Menu non disponibile'); }
+}
+$('#appMenu').addEventListener('click', e=>{ e.stopPropagation(); const b=e.target.closest('.mi'); if(b) menuDo(b.dataset.do); else if(!e.target.closest('.menuCard')) closeMenu(); });
 function run(a){ if(!Native.launch(a.pkg)) toast('Non riesco ad aprire '+a.label); }
 $('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b){ e.stopPropagation(); closePanel(); run(ALL[b.dataset.i]); } });
 const openByName = n => { if(!Native.openByName(n)) toast(n+' non è installata su questa TV'); };
@@ -74,7 +96,7 @@ function moveKey(k){
   else if(k==='Escape'||k==='Backspace') endMove(moving);
   else if(k==='ArrowDown') endMove(dockPkgs().filter((_,x)=>x!==i));
 }
-const holdable = () => panel==='apps' || (!panel && !sheetOpen && zone===3 && !!APPS[idx[3]]?.[4]);
+const holdable = () => (panel==='apps' && !menuOpen()) || (!panel && !sheetOpen && zone===3 && !!APPS[idx[3]]?.[4]);
 addEventListener('keydown', e=>{
   const ok = e.key==='Enter'||e.key===' ';
   if(!moving && !(ok && (held || holdable()))) return;
@@ -83,7 +105,7 @@ addEventListener('keydown', e=>{
     if(held || e.repeat) return;      // il tasto è ancora giù
     held=true;
     if(moving) return moveKey(e.key);
-    timer=setTimeout(()=>{ timer=null; panel==='apps' ? toggle(appSel) : startMove(); }, 600);
+    timer=setTimeout(()=>{ timer=null; panel==='apps' ? openMenu(appSel) : startMove(); }, 600);
   } else moveKey(e.key);
 }, true);
 addEventListener('keyup', e=>{
@@ -153,6 +175,12 @@ panelKey = function(e){
   const k=e.key;
   if(panel==='apps'){
     e.preventDefault();
+    if(menuOpen()){
+      if(k==='Escape'||k==='Backspace') closeMenu();
+      else if(k==='ArrowUp') menuFocus(menuSel-1); else if(k==='ArrowDown') menuFocus(menuSel+1);
+      else if((k==='Enter'||k===' ') && !e.repeat) menuDo($('#menuItems').children[menuSel].dataset.do);
+      return;
+    }
     if(k==='Escape'||k==='Backspace') return closePanel();
     if(k==='ArrowLeft') appFocus(appSel-1); else if(k==='ArrowRight') appFocus(appSel+1);
     else if(k==='ArrowUp') appFocus(appSel-COLS); else if(k==='ArrowDown') appFocus(appSel+COLS);
@@ -198,7 +226,7 @@ function move(dir){
   if(best) pick(best);
 }
 const baseClose = closePanel;
-closePanel = function(){ if(panel==='settings') closeQr(); baseClose(); };
+closePanel = function(){ if(panel==='settings') closeQr(); closeMenu(); baseClose(); };
 const baseOpenSettings = openSettings;
 openSettings = function(){
   $('#form').querySelectorAll('input').forEach(x=>x.readOnly=true);
@@ -239,7 +267,11 @@ let loadedAt = Date.now();
 window.tvBack = () => dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
 window.goHome = () => { dropHold(); if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
 function refresh(){ if(Date.now()-loadedAt > 30*6e4){ loadedAt=Date.now(); loadReal(); weather(); } }
-window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at); refresh(); };
+window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at);
+  if(panel==='apps'){      // al ritorno da una disinstallazione l'elenco va ridisegnato
+    closeMenu(); $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; appFocus(appSel);
+  }
+  refresh(); };
 setInterval(refresh, 6e4);
 
 renderDock(); weather();

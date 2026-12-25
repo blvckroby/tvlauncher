@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -102,6 +103,8 @@ final class Bridge {
                 JSONObject o = new JSONObject().put("pkg", a.pkg).put("label", a.label).put("icon", png(a.info.loadIcon(pm), 160, 160));
                 Drawable banner = a.info.activityInfo.loadBanner(pm);      // l'immagine 16:9 delle app per TV
                 if (banner != null) o.put("banner", png(banner, 320, 180));
+                int system = ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+                o.put("system", (a.info.activityInfo.applicationInfo.flags & system) != 0);
                 out.put(o);
             } catch (JSONException ignored) {
             }
@@ -234,6 +237,17 @@ final class Bridge {
     public synchronized void stopPairing() {
         if (pairing != null) pairing.close();
         pairing = null;
+    }
+
+    /** Apre la richiesta di Android: l'app si toglie solo se si conferma lì. */
+    @JavascriptInterface
+    public boolean uninstall(String pkg) {
+        return start(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+    }
+
+    @JavascriptInterface
+    public boolean appInfo(String pkg) {
+        return start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
     }
 
     private boolean start(Intent i) {
