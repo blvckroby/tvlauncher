@@ -99,7 +99,10 @@ final class Bridge {
         JSONArray out = new JSONArray();
         for (App a : list) {
             try {
-                out.put(new JSONObject().put("pkg", a.pkg).put("label", a.label).put("icon", png(a.info.loadIcon(pm))));
+                JSONObject o = new JSONObject().put("pkg", a.pkg).put("label", a.label).put("icon", png(a.info.loadIcon(pm), 160, 160));
+                Drawable banner = a.info.activityInfo.loadBanner(pm);      // l'immagine 16:9 delle app per TV
+                if (banner != null) o.put("banner", png(banner, 320, 180));
+                out.put(o);
             } catch (JSONException ignored) {
             }
         }
@@ -114,9 +117,9 @@ final class Bridge {
         return first.length;
     }
 
-    private static String png(Drawable d) {
-        Bitmap b = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888);
-        d.setBounds(0, 0, 160, 160);
+    private static String png(Drawable d, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, w, h);
         d.draw(new Canvas(b));
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, o);

@@ -15,10 +15,21 @@ function renderDock(){
     ['Tutte le app','','#3a3a3e','#fff']);
   $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
-tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><h3>Tutte le app</h3><p class="tip">Tieni premuto OK su un’app per aggiungerla o toglierla dalla barra</p><div class="grid" id="grid"></div></div>');
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><div class="appsHead"><h3>Tutte le app <small id="appCount"></small></h3><p class="tip">Tieni premuto OK per aggiungere o togliere dalla barra</p></div><div class="appsView"><div class="grid" id="grid"></div></div></div>');
 let appSel = 0;
-function appFocus(i){ const c=[...$('#grid').children]; appSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===appSel)); c[appSel]?.scrollIntoView({block:'nearest'}); }
-function openApps(){ $('#grid').innerHTML=ALL.map((a,i)=>`<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">${icon(a)}<span>${esc(a.label)}</span></button>`).join(''); openPanel('apps'); appFocus(0); }
+const COLS = 5;
+function appFocus(i){
+  const g=$('#grid'), c=[...g.children]; appSel=Math.max(0,Math.min(c.length-1,i));
+  c.forEach((b,n)=>b.classList.toggle('f',n===appSel));
+  if(!c.length) return;
+  // scorre per righe, tenendo quella scelta in seconda posizione
+  const row=c[appSel].offsetTop-c[0].offsetTop, step=c[COLS] ? c[COLS].offsetTop-c[0].offsetTop : 0;
+  const max=Math.max(0, g.scrollHeight-g.parentElement.clientHeight);
+  g.style.transform=`translateY(${-Math.min(max, Math.max(0,row-step))}px)`;
+}
+const tile = (a,i) => `<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">
+  <div class="art${a.banner?'':' plain'}"><img src="${esc(a.banner||a.icon)}" alt=""></div><span>${esc(a.label)}</span></button>`;
+function openApps(){ $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; openPanel('apps'); appFocus(0); }
 function run(a){ if(!Native.launch(a.pkg)) toast('Non riesco ad aprire '+a.label); }
 $('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b){ e.stopPropagation(); closePanel(); run(ALL[b.dataset.i]); } });
 const openByName = n => { if(!Native.openByName(n)) toast(n+' non è installata su questa TV'); };
@@ -37,16 +48,28 @@ function toggle(i){
 tv.insertAdjacentHTML('beforeend','<p id="moveTip">◀ ▶ sposta · OK conferma · ▼ togli dalla barra · Indietro annulla</p>');
 let moving=null, held=false, timer=null;      // moving: ordine di partenza, per annullare
 function startMove(){ moving=dockPkgs(); focused.classList.add('moving'); $('#moveTip').classList.add('on'); }
-function endMove(list){ const at=idx[3]; moving=null; $('#moveTip').classList.remove('on'); keep(list); focus(3,at); }
+function endMove(list){
+  const at=idx[3]; moving=null; $('#moveTip').classList.remove('on');
+  if(String(list)===String(dockPkgs())){ cfg.dock=list; save(); focused?.classList.remove('moving'); return; }   // confermato: niente ridisegno
+  keep(list); focus(3,at);
+}
+function glideDock(change){
+  const items=[...$('#dock').children], before=items.map(b=>b.offsetLeft);
+  change();
+  items.forEach((b,n)=>{ const d=before[n]-b.offsetLeft;
+    if(d) b.animate([{transform:`translateX(${d}px)`},{transform:'translateX(0)'}], {duration:240, easing:'cubic-bezier(.22,1,.36,1)', composite:'add'}); });
+}
 function moveKey(k){
   const i=idx[3], n=APPS.filter(a=>a[4]).length;
   if(k==='ArrowLeft'||k==='ArrowRight'){
     const t=i+(k==='ArrowRight'?1:-1); if(t<0||t>=n) return;
-    const dock=$('#dock'), el=dock.children[i];
-    dock.insertBefore(el, dock.children[t>i?t+1:t]);
-    APPS.splice(t,0,APPS.splice(i,1)[0]);
-    [...dock.children].forEach((b,x)=>b.dataset.i=x);
-    focus(3,t);
+    const dock=$('#dock'), el=dock.children[i], other=dock.children[t];
+    glideDock(()=>{
+      dock.insertBefore(other, t>i ? el : el.nextSibling);      // si sposta la vicina: quella scelta resta ferma nel DOM
+      APPS.splice(t,0,APPS.splice(i,1)[0]);
+      [...dock.children].forEach((b,x)=>b.dataset.i=x);
+      focus(3,t);
+    });
   } else if(k==='Enter'||k===' ') endMove(dockPkgs());
   else if(k==='Escape'||k==='Backspace') endMove(moving);
   else if(k==='ArrowDown') endMove(dockPkgs().filter((_,x)=>x!==i));
@@ -132,7 +155,7 @@ panelKey = function(e){
     e.preventDefault();
     if(k==='Escape'||k==='Backspace') return closePanel();
     if(k==='ArrowLeft') appFocus(appSel-1); else if(k==='ArrowRight') appFocus(appSel+1);
-    else if(k==='ArrowUp') appFocus(appSel-7); else if(k==='ArrowDown') appFocus(appSel+7);
+    else if(k==='ArrowUp') appFocus(appSel-COLS); else if(k==='ArrowDown') appFocus(appSel+COLS);
     else if(k==='Enter'||k===' '){ const a=ALL[appSel]; closePanel(); run(a); }
     return;
   }
