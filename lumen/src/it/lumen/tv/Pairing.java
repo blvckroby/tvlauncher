@@ -74,7 +74,7 @@ final class Pairing implements Runnable {
             if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
         String message = "";
         boolean done = false;
-        if (post && length > 0 && length < 300000      // c'è posto per la foto del profilo) {
+        if (post && length > 0 && length < 300000) {      // c'è posto per la foto del profilo
             byte[] body = new byte[length];
             for (int n = 0; n < length; ) {
                 int r = in.read(body, n, length - n);
