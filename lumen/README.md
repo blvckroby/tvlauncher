@@ -1,6 +1,6 @@
 # Lumen TV, installazione
 
-Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora stata provata su una TV vera.
+Serve Android TV o Google TV con Android 8 o successivo. È provata su una Haier Google TV.
 
 ## Installare
 1. Sulla TV: Impostazioni > Sistema > Informazioni, premi 7 volte su "Build". Poi in Opzioni sviluppatore attiva Debug USB (o Debug di rete).
@@ -31,7 +31,7 @@ Crea una chiave gratuita su mdblist.com e mandala con "Foto e chiavi dal telefon
 
 ## La barra delle app
 - Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
-- In "Tutte le app" tieni premuto OK per aggiungerla o toglierla. Massimo 10.
+- In "Tutte le app" tieni premuto OK per aggiungerla, toglierla, aprirla o disinstallarla. Massimo 10 nella barra.
 
 L'icona in alto a destra apre le impostazioni della TV. Con "Foto e chiavi dal telefono" puoi mandare nome e foto del profilo.
 
@@ -66,6 +66,6 @@ prima di compilare. Senza, lo script ne crea una nuova e per aggiornare l'app su
 ## Scaricarla dalla TV
 Installa Downloader (di AFTVnews), consentigli di installare app sconosciute e apri:
 
-    https://github.com/blvckroby/tvlauncher/raw/lumen/lumen/Lumen.apk
+    https://github.com/blvckroby/tvlauncher/releases/latest/download/Lumen.apk
 
 Font: Inter, licenza SIL Open Font License 1.1.
