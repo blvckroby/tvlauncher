@@ -1,6 +1,6 @@
 # Lumen TV, installazione
 
-Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora stata provata su una TV vera.
+Serve Android TV o Google TV con Android 8 o successivo. È provata su una Haier Google TV.
 
 ## Installare
 1. Sulla TV: Impostazioni > Sistema > Informazioni, premi 7 volte su "Build". Poi in Opzioni sviluppatore attiva Debug USB (o Debug di rete).
@@ -16,14 +16,26 @@ Serve Android TV o Google TV con Android 8 o successivo. L'app non è ancora sta
 Per una build di debug: `DEBUG=1 VERSION_CODE=2 ./build.sh`. Con la TV collegata via adb, apri
 `chrome://inspect` in Chrome sul computer per vedere la pagina e la console.
 
+## Tutti i voti
+Crea una chiave gratuita su mdblist.com e mandala con "Foto e chiavi dal telefono".
+
 ## Primo avvio
-- Icona ingranaggio nella barra > "Scrivi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
+- Icona ingranaggio in alto a destra > "Foto e chiavi dal telefono": apri l'indirizzo mostrato, inserisci il codice e incolla le chiavi.
   La pagina è in http sulla rete di casa: usalo solo sul tuo Wi-Fi.
-- TMDB serve per film e serie. OMDb e football-data.org sono facoltative. Lo sport e il meteo funzionano senza chiavi
+- TMDB serve per film e serie. football-data.org è facoltativa. Senza chiave MDBList i voti IMDb arrivano da Cinemeta e quelli di
+  Rotten Tomatoes e Metacritic da Wikidata, per i titoli che li hanno. Lo sport e il meteo funzionano senza chiavi
   (senza football-data lo sport mostra poche partite). Non serve più avvia.py.
 - "Ordina per uso": concedi l'accesso ai dati di utilizzo. Se il menu non si apre:
 
        adb shell appops set it.lumen.tv GET_USAGE_STATS allow
+
+## La barra delle app
+- Tieni premuto OK su un'app della barra per spostarla (sinistra/destra, OK conferma) o toglierla (giù).
+- In "Tutte le app" tieni premuto OK per aggiungerla, toglierla, aprirla o disinstallarla. Massimo 10 nella barra.
+
+L'icona in alto a destra apre le impostazioni della TV. Con "Foto e chiavi dal telefono" puoi mandare nome e foto del profilo.
+
+I loghi dei voti vengono da Simple Icons; i marchi restano dei rispettivi proprietari.
 
 ## Usarla come Home
 Prova "Imposta come Home" nelle impostazioni di Lumen. Se la TV non lo permette:
@@ -54,6 +66,6 @@ prima di compilare. Senza, lo script ne crea una nuova e per aggiornare l'app su
 ## Scaricarla dalla TV
 Installa Downloader (di AFTVnews), consentigli di installare app sconosciute e apri:
 
-    https://github.com/blvckroby/tvlauncher/raw/lumen/lumen/Lumen.apk
+    https://github.com/blvckroby/tvlauncher/releases/latest/download/Lumen.apk
 
 Font: Inter, licenza SIL Open Font License 1.1.

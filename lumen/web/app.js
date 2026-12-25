@@ -9,18 +9,113 @@ const GRID = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" wid
 const icon = a => `<img src="${esc(a.icon)}" alt="">`;
 function renderDock(){
   ALL = JSON.parse(Native.apps());
-  const dockApps = ALL.slice(0,8);
+  // finché non si tocca la barra: le 8 più usate; poi la scelta salvata
+  const dockApps = cfg.dock ? cfg.dock.map(p=>ALL.find(a=>a.pkg===p)).filter(Boolean) : ALL.slice(0,8);
   APPS.splice(0, APPS.length, ...dockApps.map(a=>[a.label,'','transparent','#fff',a]),
-    ['Tutte le app','','#3a3a3e','#fff'], ['Impostazioni','','#55555c','#fff']);
-  $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):a[0]==='Impostazioni'?GEAR:GRID}<em>${esc(a[0])}</em></button>`).join('');
+    ['Tutte le app','','#3a3a3e','#fff']);
+  $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
-tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><h3>Tutte le app</h3><div class="grid" id="grid"></div></div>');
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><div class="appsHead"><h3>Tutte le app <small id="appCount"></small></h3><p class="tip">Tieni premuto OK per le opzioni</p></div><div class="appsView"><div class="grid" id="grid"></div></div></div>');
 let appSel = 0;
-function appFocus(i){ const c=[...$('#grid').children]; appSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===appSel)); c[appSel]?.scrollIntoView({block:'nearest'}); }
-function openApps(){ $('#grid').innerHTML=ALL.map((a,i)=>`<button class="tile" data-i="${i}">${icon(a)}<span>${esc(a.label)}</span></button>`).join(''); openPanel('apps'); appFocus(0); }
+const COLS = 5;
+function appFocus(i){
+  const g=$('#grid'), c=[...g.children]; appSel=Math.max(0,Math.min(c.length-1,i));
+  c.forEach((b,n)=>b.classList.toggle('f',n===appSel));
+  if(!c.length) return;
+  // scorre per righe, tenendo quella scelta in seconda posizione
+  const row=c[appSel].offsetTop-c[0].offsetTop, step=c[COLS] ? c[COLS].offsetTop-c[0].offsetTop : 0;
+  const max=Math.max(0, g.scrollHeight-g.parentElement.clientHeight);
+  g.style.transform=`translateY(${-Math.min(max, Math.max(0,row-step))}px)`;
+}
+const tile = (a,i) => `<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">
+  <div class="art${a.banner?'':' plain'}"><img src="${esc(a.banner||a.icon)}" alt=""></div><span>${esc(a.label)}</span></button>`;
+function openApps(){ $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; openPanel('apps'); appFocus(0); }
+tv.insertAdjacentHTML('beforeend','<div class="panel" id="appMenu" role="dialog" aria-modal="true" aria-label="Opzioni app"><div class="menuCard"><div id="menuHead"></div><div id="menuItems"></div></div></div>');
+let menuApp = null, menuSel = 0;
+const menuOpen = () => $('#appMenu').classList.contains('on');
+function menuFocus(i){ const c=[...$('#menuItems').children]; menuSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===menuSel)); }
+function openMenu(i){
+  const a=ALL[i]; if(!a) return;
+  menuApp=i;
+  $('#menuHead').innerHTML=`<img src="${esc(a.icon)}" alt=""><b>${esc(a.label)}</b>${a.system?'<small>App di sistema: non si può disinstallare</small>':''}`;
+  const items=[['bar', dockPkgs().includes(a.pkg)?'Togli dalla barra':'Aggiungi alla barra'], ['open','Apri'],
+    a.system?['info','Informazioni app']:['remove','Disinstalla'], ['close','Annulla']];
+  $('#menuItems').innerHTML=items.map(([id,t])=>`<button class="mi" type="button" data-do="${id}">${t}</button>`).join('');
+  $('#appMenu').classList.add('on'); menuFocus(0);
+}
+function closeMenu(){ $('#appMenu').classList.remove('on'); }
+function menuDo(what){
+  const a=ALL[menuApp]; closeMenu();
+  if(what==='bar') toggle(menuApp);
+  else if(what==='open'){ closePanel(); run(a); }
+  else if(what==='remove'){ if(!Native.uninstall(a.pkg)) toast('Non riesco a disinstallare '+a.label); }
+  else if(what==='info'){ if(!Native.appInfo(a.pkg)) toast('Menu non disponibile'); }
+}
+$('#appMenu').addEventListener('click', e=>{ e.stopPropagation(); const b=e.target.closest('.mi'); if(b) menuDo(b.dataset.do); else if(!e.target.closest('.menuCard')) closeMenu(); });
 function run(a){ if(!Native.launch(a.pkg)) toast('Non riesco ad aprire '+a.label); }
 $('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b){ e.stopPropagation(); closePanel(); run(ALL[b.dataset.i]); } });
 const openByName = n => { if(!Native.openByName(n)) toast(n+' non è installata su questa TV'); };
+
+/* ---------- barra: scelta e ordine (tieni premuto OK) ---------- */
+const MAX = 10;
+const dockPkgs = () => APPS.filter(a=>a[4]).map(a=>a[4].pkg);
+function keep(list){ cfg.dock=list; save(); renderDock(); }
+function toggle(i){
+  const p=ALL[i].pkg, list=dockPkgs(), had=list.includes(p);
+  if(!had && list.length>=MAX) return toast(`La barra è piena: massimo ${MAX} app`);
+  keep(had ? list.filter(x=>x!==p) : [...list,p]);
+  $('#grid').children[i].classList.toggle('on',!had);
+  toast(ALL[i].label+(had?' tolta dalla barra':' aggiunta alla barra'));
+}
+tv.insertAdjacentHTML('beforeend','<p id="moveTip">◀ ▶ sposta · OK conferma · ▼ togli dalla barra · Indietro annulla</p>');
+let moving=null, held=false, timer=null;      // moving: ordine di partenza, per annullare
+function startMove(){ moving=dockPkgs(); focused.classList.add('moving'); $('#moveTip').classList.add('on'); }
+function endMove(list){
+  const at=idx[3]; moving=null; $('#moveTip').classList.remove('on');
+  if(String(list)===String(dockPkgs())){ cfg.dock=list; save(); focused?.classList.remove('moving'); return; }   // confermato: niente ridisegno
+  keep(list); focus(3,at);
+}
+function glideDock(change){
+  const items=[...$('#dock').children], before=items.map(b=>b.offsetLeft);
+  change();
+  items.forEach((b,n)=>{ const d=before[n]-b.offsetLeft;
+    if(d) b.animate([{transform:`translateX(${d}px)`},{transform:'translateX(0)'}], {duration:240, easing:'cubic-bezier(.22,1,.36,1)', composite:'add'}); });
+}
+function moveKey(k){
+  const i=idx[3], n=APPS.filter(a=>a[4]).length;
+  if(k==='ArrowLeft'||k==='ArrowRight'){
+    const t=i+(k==='ArrowRight'?1:-1); if(t<0||t>=n) return;
+    const dock=$('#dock'), el=dock.children[i], other=dock.children[t];
+    glideDock(()=>{
+      dock.insertBefore(other, t>i ? el : el.nextSibling);      // si sposta la vicina: quella scelta resta ferma nel DOM
+      APPS.splice(t,0,APPS.splice(i,1)[0]);
+      [...dock.children].forEach((b,x)=>b.dataset.i=x);
+      focus(3,t);
+    });
+  } else if(k==='Enter'||k===' ') endMove(dockPkgs());
+  else if(k==='Escape'||k==='Backspace') endMove(moving);
+  else if(k==='ArrowDown') endMove(dockPkgs().filter((_,x)=>x!==i));
+}
+const holdable = () => (panel==='apps' && !menuOpen()) || (!panel && !sheetOpen && zone===3 && !!APPS[idx[3]]?.[4]);
+addEventListener('keydown', e=>{
+  const ok = e.key==='Enter'||e.key===' ';
+  if(!moving && !(ok && (held || holdable()))) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(ok){
+    if(held || e.repeat) return;      // il tasto è ancora giù
+    held=true;
+    if(moving) return moveKey(e.key);
+    timer=setTimeout(()=>{ timer=null; panel==='apps' ? openMenu(appSel) : startMove(); }, 600);
+  } else moveKey(e.key);
+}, true);
+addEventListener('keyup', e=>{
+  if(e.key!=='Enter' && e.key!==' ') return;
+  held=false;
+  if(!timer) return;
+  clearTimeout(timer); timer=null;      // pressione breve: apre l'app
+  if(panel==='apps'){ const a=ALL[appSel]; closePanel(); run(a); } else activate(focused);
+}, true);
+function dropHold(){ clearTimeout(timer); timer=null; held=false; if(moving) endMove(moving); }
 
 /* ---------- sorgenti ---------- */
 openSources = function(){
@@ -35,10 +130,11 @@ pickInput = function(i){ const x=INPUTS[i]; closePanel(); if(!Native.openInput(x
 /* ---------- aperture ---------- */
 const baseActivate = activate;
 activate = function(el){
+  if(el.id==='me'){ if(!Native.openSettings('system')) toast('Menu non disponibile'); return; }
   if(el.classList.contains('app')){
     const a=APPS[el.dataset.i];
     if(a[4]) return run(a[4]);
-    return a[0]==='Impostazioni' ? openSettings() : openApps();
+    return openApps();
   }
   if(el.classList.contains('ev') || el.id==='hWatch') return openByName(shown.ch);
   return baseActivate(el);
@@ -49,42 +145,99 @@ const rm=$('#hRemind'); rm.style.display='none'; tv.append(rm);      // i promem
 /* ---------- impostazioni ---------- */
 $('#kProv').closest('label').insertAdjacentHTML('beforebegin','<label>Città per il meteo<input type="text" id="kCity"></label>');
 $('#form .actions').insertAdjacentHTML('afterend',`<div class="actions">
-  <button class="btn" type="button" id="bPhone">Scrivi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
-  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div><p id="pair"></p>`);
-$('#bPhone').onclick = ()=>{ $('#pair').textContent = Native.startPairing() || 'La TV non è collegata alla rete'; };
+  <button class="btn" type="button" id="bPhone">Foto e chiavi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
+  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div>`);
+tv.insertAdjacentHTML('beforeend',`<div class="panel" id="qr" role="dialog" aria-modal="true" aria-label="Collega il telefono">
+  <h3>Collega il telefono</h3><p class="tip">Inquadra il codice con la fotocamera. Telefono e TV sulla stessa rete Wi-Fi.</p>
+  <div id="qrImg"></div><div class="qrText"><span id="qrUrl"></span><b id="qrCode"></b></div><p class="tip">Premi Indietro per chiudere</p></div>`);
+const qrOpen = () => $('#qr').classList.contains('on');
+function closeQr(){ $('#qr').classList.remove('on'); Native.stopPairing(); }
+$('#bPhone').onclick = ()=>{
+  const info = Native.startPairing();
+  if(!info) return toast('La TV non è collegata alla rete');
+  const {url, code} = JSON.parse(info);
+  const q = qrcode(0,'M'); q.addData(url+'?c='+code); q.make();
+  $('#qrImg').innerHTML = q.createSvgTag({cellSize:8, margin:0, scalable:true});
+  $('#qrUrl').textContent = url.replace(/\/$/,''); $('#qrCode').textContent = 'Codice '+code;
+  $('#qr').classList.add('on');
+};
+$('#qr').addEventListener('click', e=>{ e.stopPropagation(); closeQr(); });
 $('#bUsage').onclick = ()=>{ if(Native.hasUsage()) return toast('L’accesso è già attivo'); if(!Native.openSettings('usage')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bHome').onclick = ()=>{ if(!Native.openSettings('home')) toast('Menu non disponibile: vedi LEGGIMI'); };
 $('#bSys').onclick = ()=>Native.openSettings('system');
+const [mainActions, moreActions] = $('#form').querySelectorAll('.actions');
+mainActions.append(...moreActions.children); moreActions.remove(); mainActions.append($('#cancel'));
+const ICONS = {save:'M5 12.500l4.500 4.500L19 7.500', bPhone:'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
+  bUsage:'M5 20v-7M12 20V5M19 20v-10', bHome:'M4 11l8-7 8 7M6 10v10h12V10', bSys:'M3 5h18v12H3zM8 21h8', cancel:'M6 6l12 12M18 6L6 18'};
+for(const [id,d] of Object.entries(ICONS)) $('#'+id).insertAdjacentHTML('afterbegin',`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
 const basePanelKey = panelKey;
 panelKey = function(e){
   const k=e.key;
   if(panel==='apps'){
     e.preventDefault();
+    if(menuOpen()){
+      if(k==='Escape'||k==='Backspace') closeMenu();
+      else if(k==='ArrowUp') menuFocus(menuSel-1); else if(k==='ArrowDown') menuFocus(menuSel+1);
+      else if((k==='Enter'||k===' ') && !e.repeat) menuDo($('#menuItems').children[menuSel].dataset.do);
+      return;
+    }
     if(k==='Escape'||k==='Backspace') return closePanel();
     if(k==='ArrowLeft') appFocus(appSel-1); else if(k==='ArrowRight') appFocus(appSel+1);
-    else if(k==='ArrowUp') appFocus(appSel-7); else if(k==='ArrowDown') appFocus(appSel+7);
+    else if(k==='ArrowUp') appFocus(appSel-COLS); else if(k==='ArrowDown') appFocus(appSel+COLS);
     else if(k==='Enter'||k===' '){ const a=ALL[appSel]; closePanel(); run(a); }
     return;
   }
   if(panel!=='settings') return basePanelKey(e);
-  if(k==='Escape'){ e.preventDefault(); return closePanel(); }
-  const f=[...$('#form').querySelectorAll('input,select,button')], at=document.activeElement, i=f.indexOf(at);
-  const side = at?.tagName==='BUTTON' && (k==='ArrowLeft'||k==='ArrowRight');
-  if(k==='ArrowDown'||k==='ArrowUp'||side){
-    e.preventDefault();
-    const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'||k==='ArrowRight'?1:-1)))];
-    f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
-  } else if(k==='Enter' && at?.tagName==='INPUT'){ e.preventDefault(); Native.keyboard(); }
+  const at=document.activeElement, ok=k==='Enter';
+  if(qrOpen()){ e.preventDefault(); if(!e.repeat && (ok||k==='Escape'||k==='Backspace')) closeQr(); return; }
+  if(at?.matches('input:not([readonly])')){      // si sta scrivendo: sinistra, destra e Canc restano al campo
+    if(ok||k==='Escape'){ e.preventDefault(); if(!e.repeat) stopEdit(at); return; }
+    if(k!=='ArrowUp' && k!=='ArrowDown') return;
+    stopEdit(at);
+  }
+  if(k==='Escape'||k==='Backspace'){ e.preventDefault(); return closePanel(); }
+  if(k.startsWith('Arrow')){ e.preventDefault(); return move(k.slice(5)); }
+  if(!ok && k!==' ') return;
+  e.preventDefault(); if(e.repeat) return;
+  if(at?.tagName==='INPUT'){ at.readOnly=false; at.blur(); at.focus({preventScroll:true}); Native.keyboard(); }
+  else if(at?.tagName==='SELECT') at.selectedIndex=(at.selectedIndex+1)%at.options.length;      // OK passa alla scelta seguente
+  else at?.click();
 };
+/* la tastiera si apre solo con OK: finché il campo è in sola lettura, passarci sopra non la richiama */
+const fields = () => [...$('#form').querySelectorAll('input,select,button')];
+function pick(el){ fields().forEach(x=>x.classList.remove('f')); el.focus({preventScroll:true}); if(el.matches('.btn')) el.classList.add('f'); }
+function stopEdit(el){ el.readOnly=true; el.blur(); pick(el); }
+// spostamento libero: si va al controllo più vicino nella direzione premuta
+function move(dir){
+  const all=fields(), at=document.activeElement;
+  if(!all.includes(at)) return pick(all[0]);
+  const a=at.getBoundingClientRect(), side=dir==='Left'||dir==='Right', sign=dir==='Right'||dir==='Down'?1:-1;
+  let best, score=Infinity;
+  for(const el of all){
+    const b=el.getBoundingClientRect();
+    const ahead = side ? sign*((b.left+b.right)-(a.left+a.right))/2 : sign*((b.top+b.bottom)-(a.top+a.bottom))/2;
+    const along = side ? (sign>0 ? b.left-a.right : a.left-b.right) : (sign>0 ? b.top-a.bottom : a.top-b.bottom);
+    if(el===at || ahead<=0 || along<-4) continue;
+    const gap = side ? Math.max(0,a.top-b.bottom,b.top-a.bottom) : Math.max(0,a.left-b.right,b.left-a.right);
+    const off = side ? Math.abs(b.top+b.bottom-a.top-a.bottom) : Math.abs(b.left+b.right-a.left-a.right);
+    const n = Math.max(0,along) + gap*4 + off*.1;
+    if(n<score){ score=n; best=el; }
+  }
+  if(best) pick(best);
+}
 const baseClose = closePanel;
-closePanel = function(){ if(panel==='settings'){ Native.stopPairing(); $('#pair').textContent=''; } baseClose(); };
+closePanel = function(){ if(panel==='settings') closeQr(); closeMenu(); baseClose(); };
 const baseOpenSettings = openSettings;
-openSettings = function(){ baseOpenSettings(); $('#kCity').value = cfg.city||''; };
+openSettings = function(){
+  $('#form').querySelectorAll('input').forEach(x=>x.readOnly=true);
+  baseOpenSettings(); $('#kCity').value = cfg.city||'';
+  setTimeout(()=>{ if(panel==='settings') pick($('#kName')); }, 90);
+};
 function save(){ try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){} }
 $('#form').addEventListener('submit', ()=>{ cfg.city=$('#kCity').value.trim(); save(); weather(); });
 window.paired = v => {
-  for(const k of ['tmdb','omdb','fd','city']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
-  save(); if(panel) closePanel(); weather(); loadReal(true); loadedAt=Date.now();
+  for(const k of ['tmdb','mdb','fd','city','name','photo']) if(typeof v[k]==='string' && v[k]) cfg[k]=v[k];
+  save(); showMe(); if(panel) closePanel(); if(v.photo) toast('Foto del profilo aggiornata'); weather(); loadReal(true); loadedAt=Date.now();
 };
 
 /* ---------- meteo (Open-Meteo, senza chiave) ---------- */
@@ -112,9 +265,13 @@ stadium = function(e){
 /* ---------- vita dell'app ---------- */
 let loadedAt = Date.now();
 window.tvBack = () => dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-window.goHome = () => { if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
+window.goHome = () => { dropHold(); if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
 function refresh(){ if(Date.now()-loadedAt > 30*6e4){ loadedAt=Date.now(); loadReal(); weather(); } }
-window.resumed = () => { const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at); refresh(); };
+window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at);
+  if(panel==='apps'){      // al ritorno da una disinstallazione l'elenco va ridisegnato
+    closeMenu(); $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; appFocus(appSel);
+  }
+  refresh(); };
 setInterval(refresh, 6e4);
 
 renderDock(); weather();

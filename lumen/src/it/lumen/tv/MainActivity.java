@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         web.requestFocus();
     }
 
-    /** La pagina e i file locali arrivano dall'APK; /fd/ inoltra a football-data.org (che dal browser non risponde). */
+    /** La pagina e i file locali arrivano dall'APK; /fd/ e /mdb/ inoltrano a football-data.org e MDBList, senza i blocchi del browser. */
     private class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, String url) {
@@ -61,10 +61,13 @@ public class MainActivity extends Activity {
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             if (!HOST.equals(r.getUrl().getHost())) return null;
             String path = r.getUrl().getPath();
-            if (path.startsWith("/fd/matches")) return football(r);
+            if (path.startsWith("/fd/matches"))
+                return forward(r, "https://api.football-data.org/v4/matches?" + r.getUrl().getEncodedQuery());
+            if (path.matches("/mdb/(movie|show)/\\d+"))
+                return forward(r, "https://api.mdblist.com/tmdb/" + path.substring(5) + "?" + r.getUrl().getEncodedQuery());
             String name = path.substring(1);
             String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "application/javascript"
-                    : name.endsWith(".png") ? "image/png" : "image/jpeg";
+                    : name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
             try {
                 return new WebResourceResponse(type, "utf-8", getAssets().open(name));
             } catch (IOException e) {
@@ -72,10 +75,9 @@ public class MainActivity extends Activity {
             }
         }
 
-        private WebResourceResponse football(WebResourceRequest r) {
+        private WebResourceResponse forward(WebResourceRequest r, String address) {
             try {
-                String query = r.getUrl().getEncodedQuery();
-                HttpURLConnection c = (HttpURLConnection) new URL("https://api.football-data.org/v4/matches?" + query).openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
                 for (Map.Entry<String, String> h : r.getRequestHeaders().entrySet())

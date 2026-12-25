@@ -3,6 +3,7 @@ package it.lumen.tv;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -35,11 +36,12 @@ final class Pairing implements Runnable {
         new Thread(this, "pairing").start();
     }
 
+    /** Indirizzo e codice per la TV, in JSON; vuoto se non c'è rete. */
     String describe() throws IOException {
         for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
             for (InetAddress a : Collections.list(n.getInetAddresses()))
                 if (a instanceof Inet4Address && a.isSiteLocalAddress())
-                    return "Dal telefono apri http://" + a.getHostAddress() + ":" + PORT + " e usa il codice " + code;
+                    return "{\"url\":\"http://" + a.getHostAddress() + ":" + PORT + "/\",\"code\":\"" + code + "\"}";
         return "";
     }
 
@@ -68,13 +70,16 @@ final class Pairing implements Runnable {
 
     private void serve(Socket s) throws Exception {
         InputStream in = new BufferedInputStream(s.getInputStream());
-        boolean post = line(in).startsWith("POST ");
+        String first = line(in);
+        boolean post = first.startsWith("POST ");
+        // il QR porta il codice nell'indirizzo, così il telefono lo trova già scritto
+        String given = first.matches("GET /\\?c=\\d{6} .*") ? first.substring(8, 14) : "";
         int length = 0;
         for (String h; !(h = line(in)).isEmpty(); )
             if (h.toLowerCase().startsWith("content-length:")) length = Integer.parseInt(h.substring(15).trim());
-        String message = "";
+        String message = "", state = "", sent = "";
         boolean done = false;
-        if (post && length > 0 && length < 4096) {
+        if (post && length > 0 && length < 300000) {      // c'è posto per la foto del profilo
             byte[] body = new byte[length];
             for (int n = 0; n < length; ) {
                 int r = in.read(body, n, length - n);
@@ -90,18 +95,16 @@ final class Pairing implements Runnable {
                 form.remove("code");
                 activity.js("window.paired && paired(" + form.toString() + ")");
                 message = "Fatto. Guarda la TV.";
+                state = "ok";
+                sent = "sent";
                 done = true;
             } else {
-                message = "Codice sbagliato.";
+                message = "Codice sbagliato: controllalo sulla TV.";
                 done = ++wrong >= 5;
             }
         }
-        String page = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                + "<title>Lumen</title><body style='font:17px sans-serif;max-width:420px;margin:24px auto;padding:0 16px'>"
-                + "<h2>Chiavi per Lumen</h2><p><b>" + message + "</b></p><form method=post>"
-                + field("code", "Codice sulla TV") + field("tmdb", "Chiave TMDB") + field("omdb", "Chiave OMDb (facoltativa)")
-                + field("fd", "Chiave football-data.org (facoltativa)") + field("city", "Città per il meteo")
-                + "<button style='font-size:17px;padding:12px 20px'>Invia alla TV</button></form>";
+        String page = template().replace("{{body}}", sent).replace("{{state}}", state)
+                .replace("{{msg}}", message).replace("{{code}}", given);
         byte[] out = page.getBytes("UTF-8");
         OutputStream o = s.getOutputStream();
         o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: "
@@ -111,8 +114,13 @@ final class Pairing implements Runnable {
         if (done) close();
     }
 
-    private static String field(String name, String label) {
-        return "<p><label>" + label + "<br><input name=" + name + " autocomplete=off autocapitalize=off "
-                + "style='width:100%;font-size:17px;padding:8px'></label></p>";
+    /** La pagina per il telefono sta in assets/phone.html. */
+    private String template() throws IOException {
+        try (InputStream in = activity.getAssets().open("phone.html")) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            for (int n; (n = in.read(chunk)) > 0; ) b.write(chunk, 0, n);
+            return b.toString("UTF-8");
+        }
     }
 }

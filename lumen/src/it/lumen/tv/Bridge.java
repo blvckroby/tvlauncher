@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -99,7 +100,12 @@ final class Bridge {
         JSONArray out = new JSONArray();
         for (App a : list) {
             try {
-                out.put(new JSONObject().put("pkg", a.pkg).put("label", a.label).put("icon", png(a.info.loadIcon(pm))));
+                JSONObject o = new JSONObject().put("pkg", a.pkg).put("label", a.label).put("icon", png(a.info.loadIcon(pm), 160, 160));
+                Drawable banner = a.info.activityInfo.loadBanner(pm);      // l'immagine 16:9 delle app per TV
+                if (banner != null) o.put("banner", png(banner, 320, 180));
+                int system = ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+                o.put("system", (a.info.activityInfo.applicationInfo.flags & system) != 0);
+                out.put(o);
             } catch (JSONException ignored) {
             }
         }
@@ -114,9 +120,9 @@ final class Bridge {
         return first.length;
     }
 
-    private static String png(Drawable d) {
-        Bitmap b = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888);
-        d.setBounds(0, 0, 160, 160);
+    private static String png(Drawable d, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, w, h);
         d.draw(new Canvas(b));
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
@@ -161,15 +167,18 @@ final class Bridge {
         TvInputManager m = (TvInputManager) activity.getSystemService(Context.TV_INPUT_SERVICE);
         if (m == null) return out.toString();
         int hdmi = 0;
+        boolean tv = false;      // terrestre, cavo e satellite aprono la stessa app: una voce sola
         for (TvInputInfo i : m.getTvInputList()) {
             boolean tuner = i.getType() == TvInputInfo.TYPE_TUNER;
             if (!tuner && i.getType() != TvInputInfo.TYPE_HDMI) continue;
+            if (tuner && tv) continue;
             try {
                 int state = m.getInputState(i.getId());
                 String label = String.valueOf(i.loadLabel(activity));
                 out.put(new JSONObject().put("id", i.getId()).put("tuner", tuner)
                         .put("name", tuner ? "TV" : "HDMI " + (++hdmi)).put("label", label)
                         .put("on", state != TvInputManager.INPUT_STATE_DISCONNECTED));
+                tv |= tuner;
             } catch (Exception ignored) {      // ingresso sparito nel frattempo
             }
         }
@@ -228,6 +237,17 @@ final class Bridge {
     public synchronized void stopPairing() {
         if (pairing != null) pairing.close();
         pairing = null;
+    }
+
+    /** Apre la richiesta di Android: l'app si toglie solo se si conferma lì. */
+    @JavascriptInterface
+    public boolean uninstall(String pkg) {
+        return start(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+    }
+
+    @JavascriptInterface
+    public boolean appInfo(String pkg) {
+        return start(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
     }
 
     private boolean start(Intent i) {

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Lumen · collega il telefono</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font:16px/1.45 -apple-system,system-ui,Roboto,sans-serif;color:#f5f5f7;background:radial-gradient(120% 60% at 100% 0,#0b2a8f 0,#050a1f 45%,#000 75%) fixed #000;min-height:100vh;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:440px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+header img{width:56px;height:56px}
+h1{font-size:24px;letter-spacing:-.02em}
+header p,small{color:rgba(235,235,245,.6);font-size:14px}
+section{background:rgba(255,255,255,.07);border-radius:22px;padding:18px;margin-bottom:14px}
+h2{font-size:17px;margin-bottom:12px}
+label{display:block;font-size:14px;font-weight:600;margin-top:14px}
+h2+label{margin-top:0}
+input{width:100%;font:inherit;color:inherit;background:rgba(0,0,0,.45);border:2px solid transparent;border-radius:14px;padding:13px 14px;margin-top:6px;outline:0}
+input:focus{border-color:#2f6bff}
+small{display:block;margin-top:6px}
+#code{font-size:28px;font-weight:700;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.photo{display:flex;align-items:center;gap:16px}
+.round{width:84px;height:84px;flex:none;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;overflow:hidden;font-size:34px;color:rgba(235,235,245,.5)}
+.round img{width:100%;height:100%;object-fit:cover}
+.pick{display:inline-block;margin:0;padding:11px 18px;border-radius:99px;background:rgba(255,255,255,.14);cursor:pointer}
+#f{position:absolute;width:1px;height:1px;opacity:0}
+details summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+details summary::after{content:'+';color:rgba(235,235,245,.6)}
+details[open] summary::after{content:'−'}
+button{width:100%;font:inherit;font-weight:700;font-size:17px;color:#fff;background:#1553e6;border:0;border-radius:99px;padding:16px;margin-top:6px;cursor:pointer}
+button:disabled{opacity:.5}
+.msg{border-radius:16px;padding:14px 16px;margin-bottom:14px;font-weight:600;background:rgba(255,69,58,.2)}
+.msg:empty{display:none}
+.msg.ok{background:rgba(48,209,88,.2)}
+.sent form{display:none}
+.foot{text-align:center;margin-top:14px}
+</style>
+</head>
+<body class="{{body}}">
+<main>
+<header><img src="data:image/png;base64,__ICON__" alt=""><div><h1>Lumen</h1><p>Invia dati e foto alla TV</p></div></header>
+<div class="msg {{state}}" id="msg" role="status">{{msg}}</div>
+<form method="post" autocomplete="off">
+  <section>
+    <label for="code" style="margin:0">Codice mostrato sulla TV</label>
+    <input id="code" name="code" inputmode="numeric" maxlength="6" value="{{code}}" required>
+  </section>
+  <section>
+    <h2>Profilo</h2>
+    <div class="photo">
+      <div class="round" id="round">☺</div>
+      <div><label class="pick" for="f">Scegli una foto</label><input type="file" accept="image/*" id="f"><small id="note">Verrà ritagliata in un cerchio</small></div>
+    </div>
+    <input type="hidden" name="photo" id="p">
+    <label>Il tuo nome<input name="name" maxlength="30" autocapitalize="words"></label>
+  </section>
+  <section>
+    <h2>Film e serie</h2>
+    <label>Chiave TMDB<input name="tmdb" autocapitalize="off" spellcheck="false"></label>
+    <small>themoviedb.org → Impostazioni → API</small>
+    <label>Chiave MDBList, per tutti i voti<input name="mdb" autocapitalize="off" spellcheck="false"></label>
+    <small>mdblist.com → Preferences → API Access</small>
+  </section>
+  <section>
+    <details>
+      <summary>Meteo e sport</summary>
+      <label>Città per il meteo<input name="city"></label>
+      <label>Chiave football-data.org, facoltativa<input name="fd" autocapitalize="off" spellcheck="false"></label>
+    </details>
+  </section>
+  <button id="send">Invia alla TV</button>
+  <small class="foot">Lascia vuoto quello che non vuoi cambiare. I dati vanno solo alla tua TV, sulla rete di casa.</small>
+</form>
+</main>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+$('f').onchange = function(){
+  if(!this.files[0]) return;
+  var i = new Image();
+  $('p').value = ''; $('note').textContent = 'Preparo la foto…';
+  i.onload = function(){
+    var c = document.createElement('canvas'), s = Math.min(i.width, i.height);
+    c.width = c.height = 192;
+    c.getContext('2d').drawImage(i, (i.width-s)/2, (i.height-s)/2, s, s, 0, 0, 192, 192);
+    $('p').value = c.toDataURL('image/jpeg', .85);
+    $('round').innerHTML = '<img alt="" src="' + $('p').value + '">';
+    $('note').textContent = 'Foto pronta';
+  };
+  i.onerror = function(){ $('note').textContent = 'Formato non leggibile: scegli un JPG o uno screenshot'; };
+  i.src = URL.createObjectURL(this.files[0]);
+};
+// invio senza ricaricare: se il codice è sbagliato, quello che hai scritto resta
+document.forms[0].onsubmit = function(e){
+  e.preventDefault();
+  $('send').disabled = true;
+  fetch('/', {method:'POST', body:new URLSearchParams(new FormData(this))})
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      var d = new DOMParser().parseFromString(t, 'text/html');
+      $('msg').className = d.getElementById('msg').className;
+      $('msg').textContent = d.getElementById('msg').textContent;
+      document.body.className = d.body.className;
+    })
+    .catch(function(){ $('msg').className = 'msg'; $('msg').textContent = 'La TV non risponde: riapri il QR code.'; })
+    .then(function(){ $('send').disabled = false; scrollTo(0, 0); });
+};
+</script>
+</body>
+</html>
