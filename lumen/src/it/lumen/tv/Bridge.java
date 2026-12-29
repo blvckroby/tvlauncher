@@ -32,6 +32,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
+import java.util.TreeMap;
 
 /** Quello che la pagina può chiedere ad Android. */
 final class Bridge {
@@ -166,23 +169,54 @@ final class Bridge {
         JSONArray out = new JSONArray();
         TvInputManager m = (TvInputManager) activity.getSystemService(Context.TV_INPUT_SERVICE);
         if (m == null) return out.toString();
-        int hdmi = 0;
         boolean tv = false;      // terrestre, cavo e satellite aprono la stessa app: una voce sola
-        for (TvInputInfo i : m.getTvInputList()) {
-            boolean tuner = i.getType() == TvInputInfo.TYPE_TUNER;
-            if (!tuner && i.getType() != TvInputInfo.TYPE_HDMI) continue;
-            if (tuner && tv) continue;
-            try {
-                int state = m.getInputState(i.getId());
-                String label = String.valueOf(i.loadLabel(activity));
-                out.put(new JSONObject().put("id", i.getId()).put("tuner", tuner)
-                        .put("name", tuner ? "TV" : "HDMI " + (++hdmi)).put("label", label)
-                        .put("on", state != TvInputManager.INPUT_STATE_DISCONNECTED));
-                tv |= tuner;
-            } catch (Exception ignored) {      // ingresso sparito nel frattempo
+        JSONObject tuner = null;
+        // il nome del dispositivo collegato (CEC) arriva come ingresso "figlio" della porta: si unisce alla porta
+        Map<String, String> devices = new LinkedHashMap<String, String>();
+        for (TvInputInfo i : m.getTvInputList())
+            if (i.getParentId() != null) devices.put(i.getParentId(), String.valueOf(i.loadLabel(activity)));
+        List<TvInputInfo> ports = new ArrayList<TvInputInfo>();
+        for (TvInputInfo i : m.getTvInputList())
+            if (i.getParentId() == null && (i.getType() == TvInputInfo.TYPE_HDMI || i.getType() == TvInputInfo.TYPE_TUNER))
+                ports.add(i);
+        // il numero è quello scritto dalla TV sulla porta ("HDMI 4"); l'elenco di Android non è in ordine
+        Map<Integer, JSONObject> hdmi = new TreeMap<Integer, JSONObject>();
+        List<TvInputInfo> unnumbered = new ArrayList<TvInputInfo>();
+        for (int pass = 0; pass < 2; pass++) {
+            for (TvInputInfo i : pass == 0 ? ports : unnumbered) {
+                try {
+                    boolean isTuner = i.getType() == TvInputInfo.TYPE_TUNER;
+                    if (isTuner && tv) continue;
+                    String port = String.valueOf(i.loadLabel(activity));
+                    int number = 0;
+                    if (!isTuner) {
+                        Matcher found = Pattern.compile("HDMI\\s*(\\d+)", Pattern.CASE_INSENSITIVE).matcher(port);
+                        if (found.find()) number = Integer.parseInt(found.group(1));
+                        if (pass == 0 && (number == 0 || hdmi.containsKey(number))) { unnumbered.add(i); continue; }
+                        if (pass == 1) for (number = 1; hdmi.containsKey(number); number++) { }
+                    }
+                    String custom = customLabel(i);      // il nome dato nelle impostazioni della TV vince
+                    String label = custom != null ? custom : devices.containsKey(i.getId()) ? devices.get(i.getId()) : port;
+                    JSONObject o = new JSONObject().put("id", i.getId()).put("tuner", isTuner)
+                            .put("name", isTuner ? "TV" : "HDMI " + number).put("label", label)
+                            .put("on", m.getInputState(i.getId()) != TvInputManager.INPUT_STATE_DISCONNECTED);
+                    if (isTuner) { tuner = o; tv = true; } else hdmi.put(number, o);
+                } catch (Exception ignored) {      // ingresso sparito nel frattempo
+                }
             }
         }
+        for (JSONObject o : hdmi.values()) out.put(o);
+        if (tuner != null) out.put(tuner);
         return out.toString();
+    }
+
+    private String customLabel(TvInputInfo i) {
+        try {      // c'è da Android 7: l'SDK con cui si compila è più vecchio
+            Object c = TvInputInfo.class.getMethod("loadCustomLabel", Context.class).invoke(i, activity);
+            return c == null || c.toString().trim().isEmpty() ? null : c.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @JavascriptInterface

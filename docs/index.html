@@ -37,6 +37,8 @@ nav .wrap{display:flex;align-items:center;gap:28px;height:62px;padding:0 10px 0 
 nav .logo{display:flex;align-items:center;gap:11px;font-weight:750;font-size:19px;margin-right:auto}
 nav .logo img{width:34px;height:34px}
 nav a.l{color:var(--dim);font-size:15px;transition:color .2s}nav a.l:hover{color:#fff}
+.gh{width:20px;height:20px;flex:none}.ghbox>.gh{width:72px;height:72px;margin-bottom:26px}
+nav .ghl{display:flex;padding:6px;color:#fff}nav .ghl .gh{width:26px;height:26px}
 nav .btn{height:44px;padding:0 20px;font-size:15px;box-shadow:none}
 
 .hero{position:relative;padding:170px 0 60px;text-align:center;overflow:hidden}
@@ -114,6 +116,7 @@ td.lu,th.lu{background:rgba(47,107,255,.09);color:var(--fg)}
 .code{display:flex;gap:12px;align-items:center;margin-top:14px;padding:10px 10px 10px 20px;border-radius:20px;background:#0c0c11;box-shadow:inset 0 0 0 1px var(--line)}
 .code code{font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:nowrap;flex:1;min-width:0;color:#c9d6ff}
 .code button{flex:none;font:600 13px Inter,sans-serif;color:#000;background:#fff;border:0;border-radius:12px;padding:10px 14px;cursor:pointer}
+.way .big{padding:0 0 18px}
 .ways{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:56px;text-align:left}
 .way{min-width:0;border-radius:30px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:34px}
 .way p{color:var(--dim);margin-top:10px}
@@ -152,6 +155,7 @@ footer p+p{margin-top:8px}
 <nav><div class="wrap">
   <a class="logo" href="#top"><img src="img/icon.png" alt="">Lumen</a>
   <a class="l" href="#guarda">Schermate</a><a class="l" href="#confronto">Confronto</a><a class="l" href="#funzioni">Funzioni</a><a class="l" href="#installa">Installazione</a>
+  <a class="ghl" href="https://github.com/blvckroby/tvlauncher" aria-label="Lumen su GitHub"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a>
   <a class="btn primary" href="https://github.com/blvckroby/tvlauncher/releases/latest/download/Lumen.apk">Scarica</a>
 </div></nav>
 
@@ -175,9 +179,9 @@ footer p+p{margin-top:8px}
   <div class="tabs" role="tablist" aria-label="Schermate di Lumen">
     <button role="tab" aria-selected="true" data-c="La prossima partita in grande, il calendario sotto e un tasto per aprire l'app che la trasmette.">Live Sport</button>
     <button role="tab" aria-selected="false" data-c="Top 10 di film e serie in streaming in Italia, con trama, durata e voti sullo sfondo dei colori del titolo.">Film e Serie</button>
-    <button role="tab" aria-selected="false" data-c="Tutte le app a tutto schermo, con le loro immagini 16:9.">Tutte le app</button>
+    <button role="tab" aria-selected="false" data-c="Le tue app a tutto schermo, con le immagini 16:9. Quelle di sistema restano nascoste.">Tutte le app</button>
     <button role="tab" aria-selected="false" data-c="Tieni premuto OK: aggiungi alla barra, apri o disinstalla.">Opzioni app</button>
-    <button role="tab" aria-selected="false" data-c="Console, decoder e antenna: cambi ingresso senza cercare il tasto giusto.">Sorgenti</button>
+    <button role="tab" aria-selected="false" data-c="PlayStation, Xbox, Switch e Fire TV riconosciute, in ordine di porta HDMI.">Sorgenti</button>
     <button role="tab" aria-selected="false" data-c="Tutto in un riquadro, con spostamento libero fra campi e pulsanti.">Impostazioni</button>
   </div>
   <div class="tv rv" id="demo"><div class="screen">
@@ -189,7 +193,7 @@ footer p+p{margin-top:8px}
     <img src="img/impostazioni.jpg" alt="Impostazioni di Lumen" loading="lazy">
   </div></div>
   <p id="caption" aria-live="polite"></p>
-  <p class="note center">Schermate dell'app con dati di esempio: titoli dei film e icone delle app sono inventati.</p>
+  <p class="note center">Schermate vere, scattate da una TV con Lumen 1.0.23. Loghi, locandine e nomi appartengono ai rispettivi proprietari.</p>
 </div></section>
 
 <section id="confronto"><div class="wrap">
@@ -221,15 +225,24 @@ footer p+p{margin-top:8px}
   </table></div>
 </div></section>
 
+<section id="numeri"><div class="wrap center">
+  <div class="rv"><h2>Quaranta volte<br><span class="grad">più piccola.</span></h2><p class="lead">Quanto pesa l'app, confrontata con la Home di serie.</p></div>
+  <div class="ways">
+    <div class="way rv"><div class="big grad">0,62 MB</div><h3>Lumen</h3><p>APK della versione 1.0.23</p></div>
+    <div class="way rv"><div class="big" style="color:#55555f">24,6 MB</div><h3>Home di Google TV</h3><p>APK installati di launcherx</p></div>
+  </div>
+  <p class="note">Misurato il 29 dicembre 2026 su una Haier con Google TV (Android 14). Lumen usa il motore web già presente in Android, che non è contato. Il valore cambia secondo TV e versione. Sulla stessa TV, Lumen si apre da chiusa in 1,7 secondi (comparsa della finestra) e usa circa 152 MB di memoria.</p>
+</div></section>
+
 <section id="funzioni"><div class="wrap">
   <div class="center rv"><h2>Piccola.<br><span class="grad">Ma fa tanto.</span></h2></div>
   <div class="bento">
-    <article class="card w4 rv"><h3>Lo sport, in ordine di orario</h3><p>Serie A, Premier, Liga, Bundesliga, Ligue 1, Champions ed Europa League, Formula 1 e MotoGP, con i colori delle squadre. Lumen non trasmette: apre l'app che hai già.</p><div class="shot"><img src="img/sport.jpg" alt="" loading="lazy"></div></article>
+    <article class="card w4 rv"><h3>Lo sport, in ordine di orario</h3><p>Serie A, Premier, Liga, Bundesliga, Ligue 1, Champions ed Europa League, Formula 1 e MotoGP, con stemmi e colori delle squadre e un puntino rosso sulle dirette. L'ultimo calendario resta disponibile anche appena accesa la TV. Lumen non trasmette: apre l'app che hai già.</p><div class="shot"><img src="img/sport.jpg" alt="" loading="lazy"></div></article>
     <article class="card w2 rv"><h3>Le tue app, come vuoi</h3><p>Tieni premuto OK e spostale. Le icone scivolano al loro posto.</p><div class="big grad">10</div><p>posti nella barra</p></article>
     <article class="card w2 rv"><h3>Leggera</h3><p>Si scarica in un attimo, anche sulle TV con poco spazio.</p><div class="big grad">&lt;1 MB</div><p>il peso dell'APK</p></article>
     <article class="card w4 rv"><h3>Cosa guardo stasera</h3><p>Durata, trama e voti di IMDb, Rotten Tomatoes, Metacritic e altri, quando il titolo li ha.</p><div class="shot"><img src="img/film.jpg" alt="" loading="lazy"></div></article>
-    <article class="card rv"><h3>Tutte le app, finalmente belle</h3><p>Aggiungi, apri o disinstalla senza passare dalle impostazioni.</p><div class="shot"><img src="img/app.jpg" alt="" loading="lazy"></div></article>
-    <article class="card rv"><h3>Sorgenti a un tasto</h3><p>Ogni ingresso HDMI con il suo nome e lo stato del segnale.</p><div class="shot"><img src="img/sorgenti.jpg" alt="" loading="lazy"></div></article>
+    <article class="card rv"><h3>Tutte le app, finalmente belle</h3><p>Aggiungi, apri o disinstalla senza passare dalle impostazioni. Le app di sistema compaiono solo se le chiedi.</p><div class="shot"><img src="img/app.jpg" alt="" loading="lazy"></div></article>
+    <article class="card rv"><h3>Sorgenti a un tasto</h3><p>Ogni ingresso HDMI con il numero della porta, il logo della console e lo stato del segnale.</p><div class="shot"><img src="img/sorgenti.jpg" alt="" loading="lazy"></div></article>
   </div>
 </div></section>
 
@@ -272,12 +285,21 @@ footer p+p{margin-top:8px}
   <details><summary>Come la tolgo?</summary><p>Si disinstalla come qualunque app. Se hai disattivato la Home di serie, riattivala prima.</p></details>
 </div></section>
 
+<section id="github"><div class="wrap center">
+  <div class="rv ghbox"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><h2>Il progetto<br><span class="grad">è su GitHub.</span></h2><p class="lead">Codice, versioni e guida all'installazione in un unico posto.</p></div>
+  <div class="cta" style="margin-top:32px">
+    <a class="btn primary" href="https://github.com/blvckroby/tvlauncher"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Apri il progetto</a>
+    <a class="btn ghost" href="https://github.com/blvckroby/tvlauncher/releases">Tutte le versioni</a>
+  </div>
+  <p class="note" style="margin-top:18px">github.com/blvckroby/tvlauncher</p>
+</div></section>
+
 <section class="final"><div class="wrap">
   <img src="img/icon.png" alt="">
   <h2 class="rv">Riprenditi<br><span class="grad">la tua Home.</span></h2>
   <div class="cta" style="margin-top:38px">
     <a class="btn primary" href="https://github.com/blvckroby/tvlauncher/releases/latest/download/Lumen.apk">Scarica Lumen</a>
-    <a class="btn ghost" href="https://github.com/blvckroby/tvlauncher">Vai su GitHub</a>
+    <a class="btn ghost" href="https://github.com/blvckroby/tvlauncher"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Vai su GitHub</a>
   </div>
 </div></section>
 

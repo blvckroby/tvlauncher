@@ -1,3 +1,4 @@
+import shutil
 import base64, pathlib
 d = pathlib.Path(__file__).parent
 s = (d/'web/src.html').read_text().replace('__FONT__', base64.b64encode((d/'web/inter.woff2').read_bytes()).decode())
@@ -20,5 +21,6 @@ sub('TMDB non risponde. Controlla la chiave e usa il file scaricato, non l’ant
 sub('Nessun dato: apri il file scaricato e controlla la rete', 'Nessun dato: controlla la rete')
 (d/'assets/index.html').write_text(s)
 (d/'assets/phone.html').write_text((d/'web/phone.html').read_text().replace('__ICON__', base64.b64encode((d/'res/drawable-nodpi/icon.png').read_bytes()).decode()))
+shutil.copytree(d/'web/marche', d/'assets/marche', dirs_exist_ok=True)
 (d/'assets/qr.js').write_text((d/'web/qr.js').read_text())
 (d/'assets/app.js').write_text((d/'web/app.js').read_text())

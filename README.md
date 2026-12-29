@@ -19,11 +19,11 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 
 | | |
 |---|---|
-| ⚽ **Live Sport** | Calendario di Serie A, Premier, Liga, Bundesliga, Ligue 1, coppe europee, Formula 1 e MotoGP, con i colori delle squadre. Apre l'app del canale: Lumen non trasmette. |
+| ⚽ **Live Sport** | Calendario di Serie A, Premier, Liga, Bundesliga, Ligue 1, coppe europee, Formula 1 e MotoGP, con stemmi, colori delle squadre e puntino rosso sulle dirette. Apre l'app del canale: Lumen non trasmette. |
 | 🎬 **Film e Serie TV** | Top 10 in streaming in Italia, con trama, durata e voti (IMDb, Rotten Tomatoes, Metacritic e altri, quando disponibili). |
 | 📌 **Barra delle app** | Fino a 10 app. Tieni premuto OK per spostarle o toglierle. |
-| 🗂️ **Tutte le app** | Riquadri 16:9. Tieni premuto OK per aggiungere alla barra, aprire o disinstallare. |
-| 🔌 **Sorgenti** | Gli ingressi HDMI e la TV a un tasto. |
+| 🗂️ **Tutte le app** | Riquadri 16:9, app di sistema nascoste. Tieni premuto OK per aggiungere alla barra, aprire o disinstallare. |
+| 🔌 **Sorgenti** | Gli ingressi HDMI in ordine di porta, con i loghi di PlayStation, Xbox, Switch e Fire TV. |
 | 📱 **Dal telefono** | QR code per inviare chiavi, nome e foto del profilo. |
 
 ## Schermate
@@ -36,7 +36,7 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 | **Impostazioni** | **Collega il telefono** |
 | <img src="docs/img/impostazioni.jpg" alt="Impostazioni"> | <img src="docs/img/qr.jpg" alt="QR code"> |
 
-<sub>Dati di esempio: titoli dei film e icone delle app sono inventati.</sub>
+<sub>Schermate vere da una TV con Lumen 1.0.23. Loghi, locandine e nomi appartengono ai rispettivi proprietari.</sub>
 
 ## Rispetto alla Home di serie
 
@@ -47,8 +47,9 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 | Sport | Mescolato ai consigli | Calendario dedicato |
 | Voti | Nella scheda del titolo | Subito in Home |
 | Configurazione | Telecomando o account | Dal telefono, senza account |
+| Peso dell'app (APK) | 24,6 MB | **0,62 MB** |
 
-L'aspetto della Home di serie cambia secondo modello e versione.
+Peso misurato su una Haier con Google TV (Android 14), Lumen 1.0.23; Lumen usa il motore web già presente in Android. L'aspetto della Home di serie cambia secondo modello e versione.
 
 ## Installazione rapida
 

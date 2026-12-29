@@ -56,3 +56,11 @@
 .mi[data-do=remove]{color:#ff6961}
 .mi.f{background:#fff;color:#000;transform:scale(1.04)}
 .mi[data-do=remove].f{background:#ff453a;color:#fff}
+/* ogni scheda ha lo stesso riquadro per il logo: centrato e alla stessa altezza, qualunque sia la forma */
+.tvapp .in{justify-content:center;padding:24px}
+.in .ic{display:flex;align-items:center;justify-content:center;width:100%;height:84px;margin-bottom:18px}
+.in .ic svg{width:64px;height:64px;margin:0}
+.in .brand{width:66px;height:66px;object-fit:contain;filter:brightness(0) invert(1)}
+.in.f .brand{filter:brightness(0)}
+.in .brand.wide{width:200px;height:auto;position:relative;top:4px}
+.tile.more .art{font-size:64px;font-weight:300;color:var(--dim)}
