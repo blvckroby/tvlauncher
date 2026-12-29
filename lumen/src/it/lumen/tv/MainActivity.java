@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                     c.setConnectTimeout(6000);
                     c.setReadTimeout(8000);
                     if (c.getResponseCode() != 200) return null;
-                    File part = File.createTempFile("s", null, dir);
+                    File part = File.createTempFile("stemma", null, dir);
                     try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
                         byte[] b = new byte[8192];
                         for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                 String path = address.toLowerCase();
                 String type = path.contains(".svg") ? "image/svg+xml" : path.contains(".jpg") ? "image/jpeg" : "image/png";
                 return new WebResourceResponse(type, null, new FileInputStream(file));
-            } catch (IOException e) {
+            } catch (Exception e) {      // uno stemma non deve mai chiudere l'app
                 return null;
             }
         }
