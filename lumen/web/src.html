@@ -424,17 +424,24 @@ const colourOf = n => COLOURS.find(([k])=>new RegExp('\\b'+k+(k==='wolv'?'':'\\b
 function tint(e){ if(e.sport!=='calcio') return; e.c1=colourOf(e.home)||e.c1; e.c2=colourOf(e.away)||e.c2; }
 
 // stemmi: quelli in alta risoluzione di TheSportsDB, cercati per nome e ricordati per due settimane
-let TEAMS = {}; try{ TEAMS = JSON.parse(localStorage.getItem('teams')||'{}'); }catch(_){}
+let TEAMS = {}; try{ TEAMS = JSON.parse(localStorage.getItem('teams2')||'{}'); localStorage.removeItem('teams'); }catch(_){}
 const found = new Map();
 const teamKey = (name, comp) => name+'|'+(COMPS.find(c=>c[0].test(comp))?.[1]||comp);
-const known = (name, comp) => { const t=TEAMS[teamKey(name,comp)]; return t && Date.now()-t.at < 14*864e5 ? t : null; };
+const known = (name, comp) => { const t=TEAMS[teamKey(name,comp)]; return t && Date.now()-t.at < 7*864e5 ? t : null; };
+// i calendari usano nomi corti: senza tradurli resta lo stemma vecchio o piccolo della fonte
+const ALIAS = {'inter':'Inter Milan','milan':'AC Milan','verona':'Hellas Verona','atleti':'Atletico Madrid','atletico':'Atletico Madrid','barca':'Barcelona',
+  'athletic':'Athletic Bilbao','man city':'Manchester City','man united':'Manchester United','nottingham':'Nottingham Forest','tottenham':'Tottenham Hotspur',
+  'wolverhampton':'Wolverhampton Wanderers','brighton hove':'Brighton and Hove Albion','psg':'Paris SG','paris':'Paris SG','olympique lyon':'Lyon',
+  'bayern':'Bayern Munich','leverkusen':'Bayer Leverkusen','dortmund':'Borussia Dortmund','frankfurt':'Eintracht Frankfurt',"m'gladbach":'Borussia Monchengladbach'};
+const TOP = /italian serie a|english premier|spanish la liga|german bundesliga|french ligue 1/i;
 function teamInfo(name, comp, any){
   const saved=known(name,comp); if(saved) return Promise.resolve(saved);
-  const key=name+'|'+comp+'|'+any;
-  if(!found.has(key)) found.set(key, getJSON(TSDB+'searchteams.php?t='+encodeURIComponent(name)).then(j=>{
-    const all=(j.teams||[]).filter(t=>t.strSport==='Soccer'), league=COMPS.find(c=>c[0].test(comp))?.[0];
-    const t=all.find(t=>league?.test(t.strLeague)) || all.find(t=>plain(t.strTeam)===plain(name)) || (any?all[0]:null);
-    if(t?.strBadge){ TEAMS[teamKey(name,comp)]={at:Date.now(), strBadge:t.strBadge, strColour1:t.strColour1}; try{ localStorage.setItem('teams', JSON.stringify(TEAMS)); }catch(_){} }
+  const key=name+'|'+comp+'|'+any, search=ALIAS[plain(name)]||name;
+  if(!found.has(key)) found.set(key, getJSON(TSDB+'searchteams.php?t='+encodeURIComponent(search)).then(j=>{
+    const all=(j.teams||[]).filter(t=>t.strSport==='Soccer' && t.strGender!=='Female' && !/women|femminile|\bu\d\d\b/i.test(t.strTeam));
+    const league=COMPS.find(c=>c[0].test(comp))?.[0], same = v => plain(v||'')===plain(search);
+    const t=all.find(t=>league?.test(t.strLeague)) || all.find(t=>same(t.strTeam)) || all.find(t=>TOP.test(t.strLeague)) || (any?all[0]:null);
+    if(t?.strBadge){ TEAMS[teamKey(name,comp)]={at:Date.now(), strBadge:t.strBadge, strColour1:t.strColour1}; try{ localStorage.setItem('teams2', JSON.stringify(TEAMS)); }catch(_){} }
     else if(!t) found.delete(key);      // al prossimo giro si riprova
     return t;
   }).catch(()=>{ found.delete(key); return null; }));
@@ -453,6 +460,12 @@ async function teamLogo(e, n, k, c){
   if(!t.strBadge || !await preload(t.strBadge)) return false;
   e[k]=t.strBadge; return true;
 }
+// lo stemma nuovo va anche sulla scheda del calendario
+function cardCrest(e, name, url){
+  const i=upcoming.indexOf(e); if(i<0) return;
+  const line=[...document.querySelectorAll(`#events .ev[data-i="${i}"] .t span`)].find(s=>s.textContent===name);
+  if(line) line.innerHTML=crest(url)+esc(name);
+}
 // appena arriva il calendario si preparano tutti gli stemmi, con calma per non superare i limiti del servizio
 let warming = 0;
 async function warm(){
@@ -462,7 +475,10 @@ async function warm(){
     if(e.sport!=='calcio' || !n) continue;
     if(e[k]) preload(e[k]);
     const cached=known(n,e.comp);
-    if(await teamLogo(e,n,k,c) && shown===e) showLogos(e);
+    if(await teamLogo(e,n,k,c)){
+      if(shown===e) showLogos(e);
+      cardCrest(e, n, e[k]);
+    }
     if(!cached) await new Promise(r=>setTimeout(r,2500));
   }
 }

@@ -119,19 +119,18 @@ function dropHold(){ clearTimeout(timer); timer=null; held=false; if(moving) end
 
 /* ---------- sorgenti ---------- */
 const BRANDS_IN = [[/play\s?station|\bps ?[1-5]\b|\bpsx\b/i,'playstation.svg','PlayStation'], [/xbox/i,'xbox.svg','Xbox'],
-  [/nintendo|\bswitch\b/i,'switch.svg','Nintendo Switch'], [/fire ?tv|fire ?stick/i,'firetv','Fire TV Stick']];
+  [/nintendo|\bswitch\b/i,'switch.svg','Nintendo Switch'], [/fire ?tv|fire ?stick/i,'firetv.png','Fire TV Stick']];
 function inIcon(x){
   if(x[0]==='TV') return TVICON;
   const b=BRANDS_IN.find(b=>b[0].test(x[1]));
   if(!b) return PLUG;
-  const img=(f,c)=>`<img class="${c}" decoding="sync" src="marche/${f}" alt="${b[2]}">`;
-  return b[1]==='firetv' ? img('firetv-chiaro.png','brand wide dark')+img('firetv.png','brand wide light') : img(b[1],'brand');
+  return `<img class="brand${b[1]==='firetv.png'?' wide':''}" decoding="sync" src="marche/${b[1]}" alt="${b[2]}">`;
 }
-BRANDS_IN.forEach(b=>(b[1]==='firetv'?['firetv.png','firetv-chiaro.png']:[b[1]]).forEach(f=>preload('marche/'+f)));
+BRANDS_IN.forEach(b=>preload('marche/'+b[1]));
 openSources = function(){
   const list = JSON.parse(Native.inputs());
   if(!list.length) return toast('La TV non mostra ingressi HDMI');
-  INPUTS.splice(0, INPUTS.length, ...list.map(x=>[x.name, x.on ? (x.label===x.name?'Collegato':x.label) : 'Nessun segnale', x.on, x.id]));
+  INPUTS.splice(0, INPUTS.length, ...list.map(x=>[x.name, x.on ? (x.label.replace(/\s/g,'').toLowerCase()===x.name.replace(/\s/g,'').toLowerCase()?'Collegato':x.label) : 'Nessun segnale', x.on, x.id]));
   $('#inputs').innerHTML = INPUTS.map((x,i)=>`<button class="in${x[2]?'':' off'}" data-i="${i}">${inIcon(x)}<b>${esc(x[0])}</b><span>${esc(x[1])}</span></button>`).join('');
   openPanel('sources'); inFocus(0);
 };

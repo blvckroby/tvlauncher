@@ -56,7 +56,6 @@
 .mi[data-do=remove]{color:#ff6961}
 .mi.f{background:#fff;color:#000;transform:scale(1.04)}
 .mi[data-do=remove].f{background:#ff453a;color:#fff}
-.in .brand{width:66px;height:66px;object-fit:contain;margin-bottom:auto;align-self:flex-start}
+.in .brand{width:66px;height:66px;object-fit:contain;margin-bottom:auto;align-self:flex-start;filter:brightness(0) invert(1)}
+.in.f .brand{filter:brightness(0)}
 .in .brand.wide{width:200px;height:auto}
-.in .brand.light,.in.f .brand.dark{display:none}
-.in.f .brand.light{display:block}
