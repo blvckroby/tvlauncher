@@ -1,6 +1,7 @@
 #!/bin/bash
 # Misura Lumen e la Home di serie sulla tua TV e scatta le schermate per il sito.
-# Uso:  bash misura.sh IP-DELLA-TV
+# Uso:  bash misura.sh IP-DELLA-TV            (misure e schermate)
+#       bash misura.sh IP-DELLA-TV solo-misure
 [ -z "$1" ] && { echo "Uso: bash misura.sh IP-DELLA-TV"; exit 1; }
 TV="$1:5555"
 LUMEN=it.lumen.tv
@@ -22,25 +23,37 @@ size_of() {      # somma di tutti gli APK del pacchetto, in byte
   done
   echo $total
 }
-component() {    # l'attività Home del pacchetto
-  sh_ cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME \
-    | grep -o "$1/[^ ]*" | head -1
+component() {    # l'attività da aprire: Home, oppure quella nell'elenco delle app
+  for cat in HOME LEANBACK_LAUNCHER LAUNCHER; do
+    c=$(sh_ cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.$cat | grep -o "$1/[^ ]*" | head -1)
+    [ -n "$c" ] && { echo "$c"; return; }
+  done
 }
-cold_start() {   # mediana di 5 avvii da app chiusa, in millisecondi
-  c=$(component $1); [ -z "$c" ] && { echo "n.d."; return; }
+cold_start() {   # mediana degli avvii davvero da zero (su 5), in millisecondi
+  c=$(component $1); [ -z "$c" ] && { echo "n.d. (attività non trovata)"; return; }
   for i in 1 2 3 4 5; do
-    sh_ am force-stop $1; sleep 2
-    sh_ am start -W -n "$c" | awk '/TotalTime/{print $2}'
-    sleep 3
-  done | sort -n | awk '{a[NR]=$1} END{print (NR ? a[int((NR+1)/2)] : "n.d.")}'
+    sh_ am start -W -S -n "$c" | awk '/LaunchState/{s=$2} /TotalTime/{t=$2} END{if(t>0 && s!="HOT" && s!="WARM") print t}'
+    sleep 4
+  done | sort -n | awk '{a[NR]=$1} END{if(NR) print a[int((NR+1)/2)] " (" NR " avvii validi)"; else print "n.d."}'
 }
-open_() { c=$(component $1); [ -n "$c" ] && sh_ am start -n "$c" >/dev/null; }
-memory() {       # memoria (PSS, KB) e CPU a schermo fermo
-  open_ $1; sleep 45
-  echo "-- memoria processi (KB PSS) --"
-  sh_ dumpsys meminfo | sed -n '/Total PSS by process/,/Total PSS by OOM/p' | grep -E "$1|sandboxed_process"
-  echo "-- cpu a schermo fermo --"
-  sh_ dumpsys cpuinfo | grep -E "Load|CPU usage|$1|sandboxed_process|TOTAL"
+renderers() { sh_ ps -A -o PID,NAME | awk '/webview.*sandboxed/{print $1}'; }
+usage_() {       # memoria e CPU dei soli processi dell'app, a schermo fermo
+  c=$(component $1); [ -z "$c" ] && { echo "Memoria_KB: n.d."; return; }
+  sh_ am force-stop $1; sleep 3
+  before=" $(renderers | tr '\n' ' ') "
+  sh_ am start -n "$c" >/dev/null; sleep 45
+  pids=$(sh_ pidof $1)
+  for r in $(renderers); do case "$before" in *" $r "*) ;; *) pids="$pids $r";; esac; done
+  total=0
+  for pid in $pids; do
+    kb=$(sh_ dumpsys meminfo $pid | awk '/TOTAL PSS:/{print $3; exit} /^ *TOTAL /{print $2; exit}')
+    total=$((total + ${kb:-0}))
+  done
+  echo "Processi: $(echo $pids | wc -w | tr -d ' ')"
+  echo "Memoria_KB: $total"
+  list=$(echo $pids | tr ' ' ',')
+  # il secondo giro di top misura i 30 secondi trascorsi
+  echo "CPU_percento: $([ -n "$list" ] && sh_ top -b -q -n 2 -d 30 -p $list -o PID,%CPU | awk '{if(seen[$1]++) sum+=$2} END{printf "%.1f", sum}')"
 }
 
 echo "Misuro (circa 3 minuti, non toccare il telecomando)..."
@@ -50,17 +63,21 @@ echo "Misuro (circa 3 minuti, non toccare il telecomando)..."
   echo "Lumen: versione $(sh_ dumpsys package $LUMEN | grep -m1 versionName | cut -d= -f2)"
   echo "Home di serie: ${STOCK:-non trovata}"
   echo
+  echo "Disattivate: $(sh_ pm list packages -d | grep -i launcher | tr '\n' ' ')"
+  echo "Home possibili:"; sh_ cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME | grep /
+  echo
   for p in $LUMEN $STOCK; do
     [ $p != $LUMEN ] && sh_ am force-stop $LUMEN      # che non pesi sulla misura dell'altra
     echo "===== $p ====="
     echo "APK_byte: $(size_of $p)"
     echo "Avvio_ms: $(cold_start $p)"
-    memory $p
+    usage_ $p
     echo
   done
 } > "$OUT/misure.txt"
 open_ $LUMEN
 cat "$OUT/misure.txt"
+[ "$2" = solo-misure ] && exit 0
 
 echo
 echo "Ora le schermate. Apri sulla TV quella richiesta e premi Invio (s + Invio per saltare)."

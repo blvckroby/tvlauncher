@@ -47,8 +47,9 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 | Sport | Mescolato ai consigli | Calendario dedicato |
 | Voti | Nella scheda del titolo | Subito in Home |
 | Configurazione | Telecomando o account | Dal telefono, senza account |
+| Peso dell'app (APK) | 24,6 MB | **0,62 MB** |
 
-L'aspetto della Home di serie cambia secondo modello e versione.
+Peso misurato su una Haier con Google TV (Android 14), Lumen 1.0.23; Lumen usa il motore web già presente in Android. L'aspetto della Home di serie cambia secondo modello e versione.
 
 ## Installazione rapida
 
