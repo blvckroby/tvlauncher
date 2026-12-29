@@ -2,6 +2,7 @@
 # Misura Lumen e la Home di serie sulla tua TV e scatta le schermate per il sito.
 # Uso:  bash misura.sh IP-DELLA-TV            (misure e schermate)
 #       bash misura.sh IP-DELLA-TV solo-misure
+export LC_ALL=C
 [ -z "$1" ] && { echo "Uso: bash misura.sh IP-DELLA-TV"; exit 1; }
 TV="$1:5555"
 LUMEN=it.lumen.tv

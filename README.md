@@ -36,7 +36,7 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 | **Impostazioni** | **Collega il telefono** |
 | <img src="docs/img/impostazioni.jpg" alt="Impostazioni"> | <img src="docs/img/qr.jpg" alt="QR code"> |
 
-<sub>Dati di esempio: titoli dei film e icone delle app sono inventati.</sub>
+<sub>Schermate vere da una TV con Lumen 1.0.23. Loghi, locandine e nomi appartengono ai rispettivi proprietari.</sub>
 
 ## Rispetto alla Home di serie
 
