@@ -16,7 +16,10 @@ function renderDock(){
   $('#dock').innerHTML = APPS.map((a,i)=>`<button class="app" data-i="${i}" aria-label="${esc(a[0])}" style="background:${a[2]};color:${a[3]}">${a[4]?icon(a[4]):GRID}<em>${esc(a[0])}</em></button>`).join('');
 }
 tv.insertAdjacentHTML('beforeend','<div class="panel" id="apps" role="dialog" aria-modal="true" aria-label="Tutte le app"><div class="appsHead"><h3>Tutte le app <small id="appCount"></small></h3><p class="tip">Tieni premuto OK per le opzioni</p></div><div class="appsView"><div class="grid" id="grid"></div></div></div>');
-let appSel = 0;
+let appSel = 0, LIST = [], showSystem = false;
+// preinstallate che sono app vere: restano sempre visibili, come quelle messe nella barra
+const KEEP = /netflix|youtube|prime ?video|amazon|disney|^now|sky|dazn|raiplay|infinity|spotify|play store|google play|apple tv|paramount|plex|twitch|downloader/i;
+const appList = () => showSystem ? ALL : ALL.filter(a=>!a.system || KEEP.test(a.label) || dockPkgs().includes(a.pkg));
 const COLS = 5;
 function appFocus(i){
   const g=$('#grid'), c=[...g.children]; appSel=Math.max(0,Math.min(c.length-1,i));
@@ -29,13 +32,20 @@ function appFocus(i){
 }
 const tile = (a,i) => `<button class="tile${dockPkgs().includes(a.pkg)?' on':''}" data-i="${i}">
   <div class="art${a.banner?'':' plain'}"><img src="${esc(a.banner||a.icon)}" alt=""></div><span>${esc(a.label)}</span></button>`;
-function openApps(){ $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; openPanel('apps'); appFocus(0); }
+function renderGrid(){
+  LIST = appList();
+  const more = ALL.some(a=>a.system)
+    ? `<button class="tile more"><div class="art plain">${showSystem?'−':'+'}</div><span>${showSystem?'Nascondi app di sistema':'App di sistema'}</span></button>` : '';
+  $('#grid').innerHTML=LIST.map(tile).join('')+more; $('#appCount').textContent=LIST.length;
+}
+function toggleSystem(){ showSystem=!showSystem; renderGrid(); appFocus(LIST.length); }
+function openApps(){ showSystem=false; renderGrid(); openPanel('apps'); appFocus(0); }
 tv.insertAdjacentHTML('beforeend','<div class="panel" id="appMenu" role="dialog" aria-modal="true" aria-label="Opzioni app"><div class="menuCard"><div id="menuHead"></div><div id="menuItems"></div></div></div>');
 let menuApp = null, menuSel = 0;
 const menuOpen = () => $('#appMenu').classList.contains('on');
 function menuFocus(i){ const c=[...$('#menuItems').children]; menuSel=Math.max(0,Math.min(c.length-1,i)); c.forEach((b,n)=>b.classList.toggle('f',n===menuSel)); }
 function openMenu(i){
-  const a=ALL[i]; if(!a) return;
+  const a=LIST[i]; if(!a) return;
   menuApp=i;
   $('#menuHead').innerHTML=`<img src="${esc(a.icon)}" alt=""><b>${esc(a.label)}</b>${a.system?'<small>App di sistema: non si può disinstallare</small>':''}`;
   const items=[['bar', dockPkgs().includes(a.pkg)?'Togli dalla barra':'Aggiungi alla barra'], ['open','Apri'],
@@ -45,7 +55,7 @@ function openMenu(i){
 }
 function closeMenu(){ $('#appMenu').classList.remove('on'); }
 function menuDo(what){
-  const a=ALL[menuApp]; closeMenu();
+  const a=LIST[menuApp]; closeMenu();
   if(what==='bar') toggle(menuApp);
   else if(what==='open'){ closePanel(); run(a); }
   else if(what==='remove'){ if(!Native.uninstall(a.pkg)) toast('Non riesco a disinstallare '+a.label); }
@@ -53,7 +63,7 @@ function menuDo(what){
 }
 $('#appMenu').addEventListener('click', e=>{ e.stopPropagation(); const b=e.target.closest('.mi'); if(b) menuDo(b.dataset.do); else if(!e.target.closest('.menuCard')) closeMenu(); });
 function run(a){ if(!Native.launch(a.pkg)) toast('Non riesco ad aprire '+a.label); }
-$('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b){ e.stopPropagation(); closePanel(); run(ALL[b.dataset.i]); } });
+$('#grid').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(!b) return; e.stopPropagation(); if(b.classList.contains('more')) return toggleSystem(); closePanel(); run(LIST[b.dataset.i]); });
 const openByName = n => { if(!Native.openByName(n)) toast(n+' non è installata su questa TV'); };
 
 /* ---------- barra: scelta e ordine (tieni premuto OK) ---------- */
@@ -61,11 +71,11 @@ const MAX = 10;
 const dockPkgs = () => APPS.filter(a=>a[4]).map(a=>a[4].pkg);
 function keep(list){ cfg.dock=list; save(); renderDock(); }
 function toggle(i){
-  const p=ALL[i].pkg, list=dockPkgs(), had=list.includes(p);
+  const p=LIST[i].pkg, list=dockPkgs(), had=list.includes(p);
   if(!had && list.length>=MAX) return toast(`La barra è piena: massimo ${MAX} app`);
   keep(had ? list.filter(x=>x!==p) : [...list,p]);
   $('#grid').children[i].classList.toggle('on',!had);
-  toast(ALL[i].label+(had?' tolta dalla barra':' aggiunta alla barra'));
+  toast(LIST[i].label+(had?' tolta dalla barra':' aggiunta alla barra'));
 }
 tv.insertAdjacentHTML('beforeend','<p id="moveTip">◀ ▶ sposta · OK conferma · ▼ togli dalla barra · Indietro annulla</p>');
 let moving=null, held=false, timer=null;      // moving: ordine di partenza, per annullare
@@ -113,7 +123,7 @@ addEventListener('keyup', e=>{
   held=false;
   if(!timer) return;
   clearTimeout(timer); timer=null;      // pressione breve: apre l'app
-  if(panel==='apps'){ const a=ALL[appSel]; closePanel(); run(a); } else activate(focused);
+  if(panel==='apps'){ if(!LIST[appSel]) return toggleSystem(); const a=LIST[appSel]; closePanel(); run(a); } else activate(focused);
 }, true);
 function dropHold(){ clearTimeout(timer); timer=null; held=false; if(moving) endMove(moving); }
 
@@ -193,7 +203,7 @@ panelKey = function(e){
     if(k==='Escape'||k==='Backspace') return closePanel();
     if(k==='ArrowLeft') appFocus(appSel-1); else if(k==='ArrowRight') appFocus(appSel+1);
     else if(k==='ArrowUp') appFocus(appSel-COLS); else if(k==='ArrowDown') appFocus(appSel+COLS);
-    else if(k==='Enter'||k===' '){ const a=ALL[appSel]; closePanel(); run(a); }
+    else if((k==='Enter'||k===' ') && !e.repeat){ if(!LIST[appSel]) return toggleSystem(); const a=LIST[appSel]; closePanel(); run(a); }
     return;
   }
   if(panel!=='settings') return basePanelKey(e);
@@ -278,7 +288,7 @@ window.goHome = () => { dropHold(); if(panel) closePanel(); if(sheetOpen) closeS
 function refresh(){ if(Date.now()-loadedAt > 30*6e4){ loadedAt=Date.now(); loadReal(); weather(); } }
 window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at);
   if(panel==='apps'){      // al ritorno da una disinstallazione l'elenco va ridisegnato
-    closeMenu(); $('#grid').innerHTML=ALL.map(tile).join(''); $('#appCount').textContent=ALL.length; appFocus(appSel);
+    closeMenu(); renderGrid(); appFocus(appSel);
   }
   refresh(); };
 setInterval(refresh, 6e4);

@@ -87,14 +87,14 @@ public class MainActivity extends Activity {
         /** Dalla cache su disco, scaricando la prima volta. Se qualcosa va storto ci prova la WebView. */
         private WebResourceResponse crest(String address) {
             try {
-                File dir = new File(getCacheDir(), "stemmi");
+                File dir = new File(getCacheDir(), "stemmi2");
                 dir.mkdirs();
                 File file = new File(dir, Integer.toHexString(address.hashCode()) + "-" + address.length());
                 if (file.length() == 0) {
                     HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
                     c.setConnectTimeout(6000);
                     c.setReadTimeout(8000);
-                    if (c.getResponseCode() != 200) return null;
+                    if (c.getResponseCode() != 200 || !String.valueOf(c.getContentType()).startsWith("image/")) return null;
                     File part = File.createTempFile("stemma", null, dir);
                     try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
                         byte[] b = new byte[8192];
