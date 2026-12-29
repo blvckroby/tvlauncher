@@ -75,7 +75,7 @@ echo "Misuro (circa 3 minuti, non toccare il telecomando)..."
     echo
   done
 } > "$OUT/misure.txt"
-open_ $LUMEN
+sh_ am start -n "$(component $LUMEN)" >/dev/null
 cat "$OUT/misure.txt"
 [ "$2" = solo-misure ] && exit 0
 
