@@ -14,6 +14,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -59,19 +63,50 @@ public class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-            if (!HOST.equals(r.getUrl().getHost())) return null;
+            String host = r.getUrl().getHost();
+            // gli stemmi delle squadre restano salvati sulla TV: compaiono subito e anche se il servizio non risponde
+            if (host != null && "GET".equals(r.getMethod()) && (host.equals("crests.football-data.org")
+                    || host.endsWith("thesportsdb.com") && String.valueOf(r.getUrl().getPath()).contains("/images/")))
+                return crest(r.getUrl().toString());
+            if (!HOST.equals(host)) return null;
             String path = r.getUrl().getPath();
             if (path.startsWith("/fd/matches"))
                 return forward(r, "https://api.football-data.org/v4/matches?" + r.getUrl().getEncodedQuery());
             if (path.matches("/mdb/(movie|show)/\\d+"))
                 return forward(r, "https://api.mdblist.com/tmdb/" + path.substring(5) + "?" + r.getUrl().getEncodedQuery());
             String name = path.substring(1);
-            String type = name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "application/javascript"
+            String type = name.endsWith(".svg") ? "image/svg+xml" : name.endsWith(".html") ? "text/html" : name.endsWith(".js") ? "application/javascript"
                     : name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
             try {
                 return new WebResourceResponse(type, "utf-8", getAssets().open(name));
             } catch (IOException e) {
                 return reply(404, new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        /** Dalla cache su disco, scaricando la prima volta. Se qualcosa va storto ci prova la WebView. */
+        private WebResourceResponse crest(String address) {
+            try {
+                File dir = new File(getCacheDir(), "stemmi");
+                dir.mkdirs();
+                File file = new File(dir, Integer.toHexString(address.hashCode()) + "-" + address.length());
+                if (file.length() == 0) {
+                    HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+                    c.setConnectTimeout(6000);
+                    c.setReadTimeout(8000);
+                    if (c.getResponseCode() != 200) return null;
+                    File part = File.createTempFile("s", null, dir);
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part)) {
+                        byte[] b = new byte[8192];
+                        for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+                    }
+                    if (!part.renameTo(file)) return null;
+                }
+                String path = address.toLowerCase();
+                String type = path.contains(".svg") ? "image/svg+xml" : path.contains(".jpg") ? "image/jpeg" : "image/png";
+                return new WebResourceResponse(type, null, new FileInputStream(file));
+            } catch (IOException e) {
+                return null;
             }
         }
 

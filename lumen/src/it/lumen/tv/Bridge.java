@@ -168,13 +168,21 @@ final class Bridge {
         if (m == null) return out.toString();
         int hdmi = 0;
         boolean tv = false;      // terrestre, cavo e satellite aprono la stessa app: una voce sola
+        // il nome del dispositivo collegato (CEC) arriva come ingresso "figlio" della porta: si unisce alla porta
+        Map<String, String> devices = new LinkedHashMap<String, String>();
+        for (TvInputInfo i : m.getTvInputList())
+            if (i.getParentId() != null) devices.put(i.getParentId(), String.valueOf(i.loadLabel(activity)));
         for (TvInputInfo i : m.getTvInputList()) {
+            if (i.getParentId() != null) continue;
             boolean tuner = i.getType() == TvInputInfo.TYPE_TUNER;
             if (!tuner && i.getType() != TvInputInfo.TYPE_HDMI) continue;
             if (tuner && tv) continue;
             try {
                 int state = m.getInputState(i.getId());
                 String label = String.valueOf(i.loadLabel(activity));
+                String custom = customLabel(i);      // il nome dato nelle impostazioni della TV vince
+                if (custom != null) label = custom;
+                else if (devices.containsKey(i.getId())) label = devices.get(i.getId());
                 out.put(new JSONObject().put("id", i.getId()).put("tuner", tuner)
                         .put("name", tuner ? "TV" : "HDMI " + (++hdmi)).put("label", label)
                         .put("on", state != TvInputManager.INPUT_STATE_DISCONNECTED));
@@ -183,6 +191,15 @@ final class Bridge {
             }
         }
         return out.toString();
+    }
+
+    private String customLabel(TvInputInfo i) {
+        try {      // c'è da Android 7: l'SDK con cui si compila è più vecchio
+            Object c = TvInputInfo.class.getMethod("loadCustomLabel", Context.class).invoke(i, activity);
+            return c == null || c.toString().trim().isEmpty() ? null : c.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @JavascriptInterface
