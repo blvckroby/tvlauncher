@@ -70,6 +70,8 @@ header{position:absolute;left:80px;right:80px;top:44px;height:72px;display:flex;
 .ev .c{font-size:19px;color:var(--dim);margin-top:10px;display:flex;align-items:center;gap:10px}
 .comp{object-fit:contain;border-radius:8px;padding:2px;flex:none}
 .ev.f .comp.mono{filter:brightness(0)}
+.ev .live{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff3b30;box-shadow:0 0 10px #ff3b30;margin-right:9px;vertical-align:1px;animation:live 1.6s ease-in-out infinite}
+@keyframes live{50%{opacity:.35}}
 .when .comp{height:52px;min-width:52px;max-width:96px}
 .ev .comp{height:34px;min-width:34px;max-width:56px}
 .ch{display:inline-flex;align-items:center;gap:.28em;vertical-align:-.12em}
@@ -550,10 +552,16 @@ function tick(){
   $('#hCount').innerHTML = out;
 }
 
+const whenLabel = e => isLive(e) ? '<i class="live"></i>In diretta' : dayLabel(e.start);
+// le partite che cominciano mentre si guarda la Home prendono il puntino senza ridisegnare le schede
+setInterval(()=>document.querySelectorAll('#events .ev').forEach(b=>{
+  const e=upcoming[b.dataset.i], el=b.querySelector('.d span');
+  if(e && !!el.querySelector('.live')!==isLive(e)) el.innerHTML=whenLabel(e);
+}), 15000);
 function renderEvents(){
   $('#events').innerHTML = upcoming.map((e,i)=>`
   <button class="ev" data-i="${i}">
-    <span class="d"><span>${isLive(e)?'In diretta':dayLabel(e.start)}</span><span>${hhmm(e.start)}</span></span>
+    <span class="d"><span>${whenLabel(e)}</span><span>${hhmm(e.start)}</span></span>
     <span class="t"><span>${crest(e.logoH)}${esc(e.home)}</span>${e.away?`<span>${crest(e.logoA)}${esc(e.away)}</span>`:''}</span>
     <span class="c">${compLogo(e)||`<span class="sw" style="background:${e.c1}"></span>`}${esc(e.comp.split(',')[0].replace(' Christmas Day','').replace(' italiana',''))}${chLogo(e.ch)}</span>
   </button>`).join('');

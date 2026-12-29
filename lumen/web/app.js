@@ -141,7 +141,7 @@ openSources = function(){
   const list = JSON.parse(Native.inputs());
   if(!list.length) return toast('La TV non mostra ingressi HDMI');
   INPUTS.splice(0, INPUTS.length, ...list.map(x=>[x.name, x.on ? (x.label.replace(/\s/g,'').toLowerCase()===x.name.replace(/\s/g,'').toLowerCase()?'Collegato':x.label) : 'Nessun segnale', x.on, x.id]));
-  $('#inputs').innerHTML = INPUTS.map((x,i)=>`<button class="in${x[2]?'':' off'}" data-i="${i}">${inIcon(x)}<b>${esc(x[0])}</b><span>${esc(x[1])}</span></button>`).join('');
+  $('#inputs').innerHTML = INPUTS.map((x,i)=>`<button class="in${x[2]?'':' off'}" data-i="${i}"><i class="ic">${inIcon(x)}</i><b>${esc(x[0])}</b><span>${esc(x[1])}</span></button>`).join('');
   openPanel('sources'); inFocus(0);
 };
 pickInput = function(i){ const x=INPUTS[i]; closePanel(); if(!Native.openInput(x[3])) toast('Non riesco ad aprire '+x[0]); };
