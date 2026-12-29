@@ -19,11 +19,11 @@ Un launcher per Android TV e Google TV con lo sport in calendario, le Top 10 e l
 
 | | |
 |---|---|
-| ⚽ **Live Sport** | Calendario di Serie A, Premier, Liga, Bundesliga, Ligue 1, coppe europee, Formula 1 e MotoGP, con i colori delle squadre. Apre l'app del canale: Lumen non trasmette. |
+| ⚽ **Live Sport** | Calendario di Serie A, Premier, Liga, Bundesliga, Ligue 1, coppe europee, Formula 1 e MotoGP, con stemmi, colori delle squadre e puntino rosso sulle dirette. Apre l'app del canale: Lumen non trasmette. |
 | 🎬 **Film e Serie TV** | Top 10 in streaming in Italia, con trama, durata e voti (IMDb, Rotten Tomatoes, Metacritic e altri, quando disponibili). |
 | 📌 **Barra delle app** | Fino a 10 app. Tieni premuto OK per spostarle o toglierle. |
-| 🗂️ **Tutte le app** | Riquadri 16:9. Tieni premuto OK per aggiungere alla barra, aprire o disinstallare. |
-| 🔌 **Sorgenti** | Gli ingressi HDMI e la TV a un tasto. |
+| 🗂️ **Tutte le app** | Riquadri 16:9, app di sistema nascoste. Tieni premuto OK per aggiungere alla barra, aprire o disinstallare. |
+| 🔌 **Sorgenti** | Gli ingressi HDMI in ordine di porta, con i loghi di PlayStation, Xbox, Switch e Fire TV. |
 | 📱 **Dal telefono** | QR code per inviare chiavi, nome e foto del profilo. |
 
 ## Schermate
