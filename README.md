@@ -66,6 +66,8 @@ adb connect IP-DELLA-TV:5555
 adb install -r Lumen.apk
 ```
 
+Dalla versione 1.0.26 Lumen controlla da sola se c'è una versione nuova e la installa dopo la tua conferma.
+
 Per impostarla come Home, le chiavi API e la compilazione vedi la [guida](lumen/README.md).
 
 ## Chiavi (gratuite)

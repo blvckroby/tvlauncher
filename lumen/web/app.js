@@ -165,7 +165,7 @@ const rm=$('#hRemind'); rm.style.display='none'; tv.append(rm);      // i promem
 $('#kProv').closest('label').insertAdjacentHTML('beforebegin','<label>Città per il meteo<input type="text" id="kCity"></label>');
 $('#form .actions').insertAdjacentHTML('afterend',`<div class="actions">
   <button class="btn" type="button" id="bPhone">Foto e chiavi dal telefono</button><button class="btn" type="button" id="bUsage">Ordina per uso</button>
-  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button></div>`);
+  <button class="btn" type="button" id="bHome">Imposta come Home</button><button class="btn" type="button" id="bSys">Impostazioni TV</button><button class="btn" type="button" id="bUpd">Cerca aggiornamenti</button></div>`);
 tv.insertAdjacentHTML('beforeend',`<div class="panel" id="qr" role="dialog" aria-modal="true" aria-label="Collega il telefono">
   <h3>Collega il telefono</h3><p class="tip">Inquadra il codice con la fotocamera. Telefono e TV sulla stessa rete Wi-Fi.</p>
   <div id="qrImg"></div><div class="qrText"><span id="qrUrl"></span><b id="qrCode"></b></div><p class="tip">Premi Indietro per chiudere</p></div>`);
@@ -186,7 +186,7 @@ $('#bHome').onclick = ()=>{ if(!Native.openSettings('home')) toast('Menu non dis
 $('#bSys').onclick = ()=>Native.openSettings('system');
 const [mainActions, moreActions] = $('#form').querySelectorAll('.actions');
 mainActions.append(...moreActions.children); moreActions.remove(); mainActions.append($('#cancel'));
-const ICONS = {save:'M5 12.500l4.500 4.500L19 7.500', bPhone:'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
+const ICONS = {bUpd:'M12 4v11m0 0l-5-5m5 5l5-5M5 20h14', save:'M5 12.500l4.500 4.500L19 7.500', bPhone:'M8 3h8a1 1 0 011 1v16a1 1 0 01-1 1H8a1 1 0 01-1-1V4a1 1 0 011-1zM11 18h2',
   bUsage:'M5 20v-7M12 20V5M19 20v-10', bHome:'M4 11l8-7 8 7M6 10v10h12V10', bSys:'M3 5h18v12H3zM8 21h8', cancel:'M6 6l12 12M18 6L6 18'};
 for(const [id,d] of Object.entries(ICONS)) $('#'+id).insertAdjacentHTML('afterbegin',`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`);
 const basePanelKey = panelKey;
@@ -204,6 +204,13 @@ panelKey = function(e){
     if(k==='ArrowLeft') appFocus(appSel-1); else if(k==='ArrowRight') appFocus(appSel+1);
     else if(k==='ArrowUp') appFocus(appSel-COLS); else if(k==='ArrowDown') appFocus(appSel+COLS);
     else if((k==='Enter'||k===' ') && !e.repeat){ if(!LIST[appSel]) return toggleSystem(); const a=LIST[appSel]; closePanel(); run(a); }
+    return;
+  }
+  if(panel==='upd'){
+    e.preventDefault();
+    if(k==='Escape'||k==='Backspace') return $('#updNo').click();
+    if(k==='ArrowUp') updFocus(0); else if(k==='ArrowDown') updFocus(1);
+    else if((k==='Enter'||k===' ') && !e.repeat) $(updSel ? '#updNo' : '#updGo').click();
     return;
   }
   if(panel!=='settings') return basePanelKey(e);
@@ -281,6 +288,37 @@ stadium = function(e){
   return file ? cover('sfondi/'+file) : baseStadium(e);
 };
 
+/* ---------- tasto Sorgenti del telecomando ---------- */
+window.sources = () => { if(panel==='sources') return closePanel(); if(panel) closePanel(); if(sheetOpen) closeSheet(); openSources(); };
+
+/* ---------- aggiornamenti dalle release di GitHub ---------- */
+tv.insertAdjacentHTML('beforeend',`<div class="panel" id="upd" role="dialog" aria-modal="true" aria-label="Aggiornamento"><div class="menuCard">
+  <h3 id="updTitle"></h3><p id="updNotes"></p><p id="updState" role="status"></p>
+  <button class="mi" type="button" id="updGo">Aggiorna ora</button><button class="mi" type="button" id="updNo">Più tardi</button></div></div>`);
+let updSel=0, checkedAt=0, later={};
+try{ later=JSON.parse(localStorage.getItem('later')||'{}'); }catch(_){}
+const updFocus = i => { updSel=Math.max(0,Math.min(1,i)); [$('#updGo'),$('#updNo')].forEach((b,n)=>b.classList.toggle('f',n===updSel)); };
+function checkUpdate(asked){ if(!Native.checkUpdate) return; checkedAt=Date.now(); Native.checkUpdate(!!asked); }
+window.updateInfo = v => {
+  if(!v.version){ if(v.asked) toast(v.error ? 'Non riesco a controllare: riprova tra poco' : `Hai già l’ultima versione (${v.current})`); return; }
+  // da solo non si ripresenta per un giorno, e non interrompe quello che si sta facendo
+  if(!v.asked && (panel || sheetOpen || (later.v===v.version && Date.now()-later.t < 864e5))) return;
+  if(panel) closePanel();
+  $('#updTitle').textContent='Lumen '+v.version;
+  $('#updNotes').textContent=(v.notes||'').replace(/^#+ */gm,'').replace(/\r/g,'').replace(/\n{2,}/g,'\n').trim().split('\n').slice(0,8).join('\n');
+  $('#updState').textContent=''; $('#upd').dataset.v=v.version;
+  openPanel('upd'); updFocus(0);
+};
+window.updateState = s => { $('#updState').textContent = {
+  permesso:'Consenti a Lumen di installare app, poi torna qui e premi di nuovo Aggiorna.', scarico:'Scarico…',
+  installo:'Conferma l’installazione quando la TV lo chiede.', annullato:'Installazione annullata.', errore:'Aggiornamento non riuscito. Riprova.'}[s]||''; };
+$('#updGo').addEventListener('click', e=>{ e.stopPropagation(); Native.installUpdate(); });
+$('#updNo').addEventListener('click', e=>{ e.stopPropagation(); later={v:$('#upd').dataset.v, t:Date.now()};
+  try{ localStorage.setItem('later', JSON.stringify(later)); }catch(_){} closePanel(); });
+$('#upd').addEventListener('click', e=>e.stopPropagation());
+$('#bUpd').onclick = ()=>{ toast('Controllo…'); checkUpdate(true); };
+setTimeout(checkUpdate, 8000);
+
 /* ---------- vita dell'app ---------- */
 let loadedAt = Date.now();
 window.tvBack = () => dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
@@ -291,7 +329,7 @@ window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDo
   if(panel==='apps'){      // al ritorno da una disinstallazione l'elenco va ridisegnato
     closeMenu(); renderGrid(); appFocus(appSel);
   }
-  refresh(); };
+  refresh(); if(Date.now()-checkedAt > 6*36e5) checkUpdate(); };
 setInterval(refresh, 6e4);
 
 renderDock(); weather();

@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebResourceRequest;
@@ -144,6 +145,15 @@ public class MainActivity extends Activity {
                 m.showSoftInput(web, 0);
             }
         });
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {      // tasto Sorgenti del telecomando, se la TV lo lascia arrivare
+        if (e.getKeyCode() == KeyEvent.KEYCODE_TV_INPUT) {
+            if (e.getAction() == KeyEvent.ACTION_UP) js("window.sources && sources()");
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override

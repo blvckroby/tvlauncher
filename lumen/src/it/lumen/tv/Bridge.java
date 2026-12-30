@@ -169,9 +169,34 @@ final class Bridge {
         return byName(name) != null;
     }
 
+    private Aggiorna updates;
+
+    private synchronized Aggiorna updates() {
+        if (updates == null) updates = new Aggiorna(activity);
+        return updates;
+    }
+
+    @JavascriptInterface
+    public void checkUpdate(boolean asked) {
+        updates().check(asked);
+    }
+
+    @JavascriptInterface
+    public void installUpdate() {
+        updates().install();
+    }
+
     /** HDMI e sintonizzatore. */
     @JavascriptInterface
     public String inputs() {
+        try {
+            return readInputs();
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    private String readInputs() {
         JSONArray out = new JSONArray();
         TvInputManager m = (TvInputManager) activity.getSystemService(Context.TV_INPUT_SERVICE);
         if (m == null) return out.toString();
