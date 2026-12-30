@@ -154,12 +154,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {      // tasto Home mentre siamo già sulla home
         super.onNewIntent(i);
-        if (Intent.ACTION_MAIN.equals(i.getAction())) js("window.goHome && goHome()");
+        if (Intent.ACTION_MAIN.equals(i.getAction())) js("window.goHome && goHome(" + away + ")");
+    }
+
+    private boolean away;      // vero quando un'altra app copre Lumen
+
+    @Override
+    protected void onStop() {
+        away = true;
+        super.onStop();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        away = false;
         web.getRootView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         web.onResume();

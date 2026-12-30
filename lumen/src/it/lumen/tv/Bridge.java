@@ -137,8 +137,12 @@ final class Bridge {
     public boolean launch(String pkg) {
         for (App a : installed()) {
             if (!a.pkg.equals(pkg)) continue;
-            boolean ok = start(new Intent(Intent.ACTION_MAIN).setComponent(a.component)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            // lo stesso intento che usa la Home di Android, con la sua categoria: alcune app la controllano
+            PackageManager pm = activity.getPackageManager();
+            Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+            if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+            if (i == null) i = new Intent(Intent.ACTION_MAIN).setComponent(a.component);
+            boolean ok = start(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             if (ok) launches.edit().putInt(pkg, a.opened + 1).apply();
             return ok;
         }
@@ -149,7 +153,9 @@ final class Bridge {
     @JavascriptInterface
     public boolean openByName(String name) {
         String n = name.toLowerCase();
-        String[] wanted = n.contains("sky") ? new String[] {"sky go", "sky", "now"}
+        String[] wanted = n.contains("netflix") ? new String[] {"netflix"}
+                : n.contains("paramount") ? new String[] {"paramount"}
+                : n.contains("sky") ? new String[] {"sky go", "sky", "now"}
                 : n.contains("prime") || n.contains("amazon") ? new String[] {"prime video", "amazon"}
                 : n.contains("disney") ? new String[] {"disney"}
                 : n.contains("canale 5") || n.contains("mediaset") ? new String[] {"infinity"}

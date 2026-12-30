@@ -631,6 +631,7 @@ function wide(el){
 const tabIdx = () => tab==='sport'?1:2;
 function setTab(t){
   tab=t;
+  try{ localStorage.setItem('tab', t); }catch(_){}
   document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id===t));
   idx[1]=idx[2]=0; $('#cine').classList.remove('low'); document.querySelectorAll('.track').forEach(x=>{ stopGlide(x); x.scrollLeft=0; });
@@ -686,7 +687,7 @@ addEventListener('keydown', e=>{
   e.preventDefault();
   if(sheetOpen){
     if(k==='ArrowLeft') sheetFocus(0); else if(k==='ArrowRight') sheetFocus(1);
-    else if(k==='Enter'||k===' '){ if(!sheetBtn) toast(`Apro ${provider()}: ${title[0]}`); closeSheet(); }
+    else if(k==='Enter'||k===' ') $(sheetBtn ? '#sClose' : '#sGo').click();
     else if(k==='Escape'||k==='Backspace') closeSheet();
     return;
   }
