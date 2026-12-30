@@ -248,6 +248,7 @@ nav{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:ce
       <label>Chiave MDBList · voti<input type="password" id="kMdb"></label>
       <label>Chiave football-data · facoltativa<input type="password" id="kFd"></label>
       <label>Top 10<select id="kProv"><option value="">Tutte le piattaforme in Italia</option><option value="8">Solo Netflix</option><option value="119">Solo Prime Video</option><option value="337">Solo Disney+</option></select></label>
+      <label class="wide2">Schermata iniziale<select id="kHome"><option value="">L'ultima che hai usato</option><option value="sport">Live Sport</option><option value="cine">Film e Serie TV</option></select></label>
       <div class="actions"><button class="btn" type="submit" id="save">Salva e aggiorna</button><button class="btn" type="button" id="cancel">Chiudi</button></div>
       <small>Le chiavi restano in questo browser. This product uses the TMDB API but is not endorsed or certified by TMDB. Disponibilità in streaming: JustWatch. Voti: MDBList, Cinemeta, Wikidata. Sport: TheSportsDB, Jolpica, football-data.org.</small>
     </form>
@@ -631,6 +632,7 @@ function wide(el){
 const tabIdx = () => tab==='sport'?1:2;
 function setTab(t){
   tab=t;
+  try{ localStorage.setItem('tab', t); }catch(_){}
   document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===t));
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id===t));
   idx[1]=idx[2]=0; $('#cine').classList.remove('low'); document.querySelectorAll('.track').forEach(x=>{ stopGlide(x); x.scrollLeft=0; });
@@ -686,7 +688,7 @@ addEventListener('keydown', e=>{
   e.preventDefault();
   if(sheetOpen){
     if(k==='ArrowLeft') sheetFocus(0); else if(k==='ArrowRight') sheetFocus(1);
-    else if(k==='Enter'||k===' '){ if(!sheetBtn) toast(`Apro ${provider()}: ${title[0]}`); closeSheet(); }
+    else if(k==='Enter'||k===' ') $(sheetBtn ? '#sClose' : '#sGo').click();
     else if(k==='Escape'||k==='Backspace') closeSheet();
     return;
   }
@@ -714,7 +716,7 @@ function closePanel(){ $('#'+panel).classList.remove('on'); panel=null; document
 function inFocus(i){ const n=Math.ceil(INPUTS.length/2); $('#inputs').style.maxWidth = INPUTS.length>4 ? `${n*296-26}px` : ''; inSel=Math.max(0,Math.min(INPUTS.length-1,i)); [...$('#inputs').children].forEach((b,n)=>b.classList.toggle('f',n===inSel)); }
 function openSources(){ openPanel('sources'); inFocus(0); }
 function pickInput(i){ const x=INPUTS[i]; closePanel(); toast(x[2]?`Passo a ${x[0]}, ${x[1]}`:`${x[0]}: nessun segnale`); }
-function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kMdb').value=cfg.mdb||''; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; setTimeout(()=>$('#kTmdb').focus(),60); }
+function openSettings(){ openPanel('settings'); $('#kTmdb').value=cfg.tmdb; $('#kMdb').value=cfg.mdb||''; $('#kFd').value=cfg.fd; $('#kProv').value=cfg.prov; $('#kName').value=cfg.name||''; $('#kHome').value=cfg.home||''; setTimeout(()=>$('#kTmdb').focus(),60); }
 function panelKey(e){
   const k=e.key;
   if(k==='Escape' || (k==='Backspace' && panel==='sources')){ e.preventDefault(); return closePanel(); }
@@ -727,7 +729,7 @@ function panelKey(e){
   }
   if(k==='ArrowDown'||k==='ArrowUp'){
     e.preventDefault();
-    const f=[$('#kName'),$('#kTmdb'),$('#kMdb'),$('#kFd'),$('#kProv'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
+    const f=[$('#kName'),$('#kTmdb'),$('#kMdb'),$('#kFd'),$('#kProv'),$('#kHome'),$('#save'),$('#cancel')], i=f.indexOf(document.activeElement);
     const n=f[Math.max(0,Math.min(f.length-1,i+(k==='ArrowDown'?1:-1)))];
     f.forEach(x=>x.classList.remove('f')); n.focus(); if(n.matches('.btn')) n.classList.add('f');
   }
@@ -737,12 +739,16 @@ function panelKey(e){
 function esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function crest(u){ return u ? `<img decoding="sync" src="${esc(u)}" alt="">` : ''; }
 function cover(u){ return `<img class="cover" src="${esc(u)}" alt="">`; }
-function provider(){ return title.prov || 'Netflix'; }
+// se il titolo è su più piattaforme, vince la prima che ha l'app su questa TV
+function provider(){
+  const mine = window.Native?.hasByName && (title.provs||[]).find(n=>Native.hasByName(n));
+  return mine || title.prov || 'Netflix';
+}
 const cfg = {tmdb:'',fd:'',prov:''};
 try{ Object.assign(cfg, JSON.parse(localStorage.getItem('lumen')||'{}')); }catch(_){}
 $('#form').addEventListener('submit', e=>{
   e.preventDefault();
-  cfg.tmdb=$('#kTmdb').value.trim(); cfg.mdb=$('#kMdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); showMe();
+  cfg.tmdb=$('#kTmdb').value.trim(); cfg.mdb=$('#kMdb').value.trim(); cfg.fd=$('#kFd').value.trim(); cfg.prov=$('#kProv').value; cfg.name=$('#kName').value.trim(); cfg.home=$('#kHome').value; showMe();
   try{ localStorage.setItem('lumen', JSON.stringify(cfg)); }catch(_){}
   closePanel(); loadReal(true);
 });
@@ -836,7 +842,8 @@ async function topTen(kind){
       const hit = cfg.prov ? flat.find(p=>String(p.provider_id)===cfg.prov) || flat[0] : flat[0];
       if(!cfg.prov && !hit) continue;      // solo ciò che si può vedere in abbonamento in Italia
       keys(d).forEach(k=>seen.add(k));
-      const prov = (hit?.provider_name||'').replace(/ (Standard )?with Ads$/i,'');
+      const clean = p => p.provider_name.replace(/ (basic |Standard )?with Ads$/i,'');
+      const provs = [...new Set([hit, ...flat].filter(Boolean).map(clean))], prov = provs[0]||'';
       const year = (d.release_date||d.first_air_date||'').slice(0,4);
       const meta = [d.genres?.slice(0,2).map(g=>g.name).join(', '), year, prov].filter(Boolean).join(', ');
       const f = [d.title||d.name, meta, d.overview||'', 220, 0];
@@ -844,7 +851,7 @@ async function topTen(kind){
       f.len = kind==='tv'
         ? [d.number_of_seasons && `${d.number_of_seasons} stagion${d.number_of_seasons>1?'i':'e'}`, ep && `${ep} min a episodio`].filter(Boolean).join(', ')
         : d.runtime ? hm(d.runtime) : '';
-      f.prov=prov; f.poster=IMG('w342',d.poster_path); f.back=IMG('w1280',d.backdrop_path);
+      f.prov=prov; f.provs=provs; f.poster=IMG('w342',d.poster_path); f.back=IMG('w1280',d.backdrop_path);
       const logo = d.images?.logos?.find(l=>l.iso_639_1==='it') || d.images?.logos?.find(l=>l.iso_639_1==='en');
       f.logo = IMG('w500', logo?.file_path);
       f.ratings = ratings(d);

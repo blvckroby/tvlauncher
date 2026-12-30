@@ -284,7 +284,8 @@ stadium = function(e){
 /* ---------- vita dell'app ---------- */
 let loadedAt = Date.now();
 window.tvBack = () => dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-window.goHome = () => { dropHold(); if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab('sport'); focus(1,0); };
+// fromApp: si sta tornando da un'altra app, quindi si resta dove si era
+window.goHome = fromApp => { dropHold(); if(fromApp) return; if(panel) closePanel(); if(sheetOpen) closeSheet(); setTab(cfg.home||'sport'); focus(1,0); };
 function refresh(){ if(Date.now()-loadedAt > 30*6e4){ loadedAt=Date.now(); loadReal(); weather(); } }
 window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDock(); if(at>=0 && !panel) focus(3,at);
   if(panel==='apps'){      // al ritorno da una disinstallazione l'elenco va ridisegnato
@@ -294,6 +295,8 @@ window.resumed = () => { dropHold(); const at = zone===3 ? idx[3] : -1; renderDo
 setInterval(refresh, 6e4);
 
 renderDock(); weather();
+// se Android ha chiuso Lumen mentre si usava un'altra app, si riapre sull'ultima scheda
+if((cfg.home||localStorage.getItem('tab'))==='cine'){ setTab('cine'); focus(1,0); }
 if(!cfg.tmdb) setTimeout(()=>toast('Film e serie di esempio: aggiungi la chiave TMDB in Impostazioni'), 2500);
 bgKey=''; if(tab==='sport') showEvent(shown);
 })();

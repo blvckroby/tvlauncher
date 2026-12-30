@@ -137,30 +137,36 @@ final class Bridge {
     public boolean launch(String pkg) {
         for (App a : installed()) {
             if (!a.pkg.equals(pkg)) continue;
-            boolean ok = start(new Intent(Intent.ACTION_MAIN).setComponent(a.component)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            // lo stesso intento che usa la Home di Android, con la sua categoria: alcune app la controllano
+            PackageManager pm = activity.getPackageManager();
+            Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+            if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+            if (i == null) i = new Intent(Intent.ACTION_MAIN).setComponent(a.component);
+            boolean ok = start(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             if (ok) launches.edit().putInt(pkg, a.opened + 1).apply();
             return ok;
         }
         return false;
     }
 
+    private App byName(String name) {
+        List<App> list = installed();
+        for (String w : Canali.wanted(name))
+            for (App a : list) if (Canali.matches(a.label, w)) return a;
+        return null;
+    }
+
     /** Apre l'app di una piattaforma o di un canale cercandone il nome ("DAZN", "Sky Sport"...). */
     @JavascriptInterface
     public boolean openByName(String name) {
-        String n = name.toLowerCase();
-        String[] wanted = n.contains("sky") ? new String[] {"sky go", "sky", "now"}
-                : n.contains("prime") || n.contains("amazon") ? new String[] {"prime video", "amazon"}
-                : n.contains("disney") ? new String[] {"disney"}
-                : n.contains("canale 5") || n.contains("mediaset") ? new String[] {"infinity"}
-                : n.startsWith("rai") ? new String[] {"raiplay"}
-                : new String[] {n.replace(" plus", "")};
-        List<App> list = installed();
-        for (String w : wanted)
-            for (App a : list)
-                if ((" " + a.label.toLowerCase().replaceAll("[^a-z0-9]+", " ") + " ").contains(" " + w.replaceAll("[^a-z0-9]+", " ").trim() + " "))
-                    return launch(a.pkg);
-        return false;
+        App a = byName(name);
+        return a != null && launch(a.pkg);
+    }
+
+    /** Vero se su questa TV c'è l'app di quella piattaforma. */
+    @JavascriptInterface
+    public boolean hasByName(String name) {
+        return byName(name) != null;
     }
 
     /** HDMI e sintonizzatore. */
